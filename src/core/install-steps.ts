@@ -83,9 +83,19 @@ async function readDeviceOwner(context: StepContext): Promise<string | null> {
   return owner
 }
 
-/** True when dpm blames accounts but the phone lists none: the account check has not caught up after boot. */
+/**
+ * Printed by dpm when an earlier refused attempt already made the receiver an active admin. Seen on the Android 17
+ * emulator during the post-boot warm-up: some retries print only this line (exit 255), without the accounts error.
+ * On its own it names no cause, so it is treated like the warm-up and only retried while the phone lists 0 accounts.
+ */
+const LEFTOVER_ADMIN_NOTICE = /was already an admin for user \d+\. No need to set it again/i
+
+/** True when dpm blames accounts (or only repeats the leftover-admin notice) but the phone lists none. */
 async function isAccountCheckWarmingUp(context: StepContext, failure: ShellResult): Promise<boolean> {
-  if (classifyDeviceOwnerFailure(`${failure.stdout}\n${failure.stderr}`) !== 'has_accounts') return false
+  const output = `${failure.stdout}\n${failure.stderr}`
+  const reason = classifyDeviceOwnerFailure(output)
+  const onlyLeftoverAdmin = reason === 'other' && LEFTOVER_ADMIN_NOTICE.test(output)
+  if (reason !== 'has_accounts' && !onlyLeftoverAdmin) return false
   const accounts = parseAccountCount((await context.session.shell(READ_COMMANDS.accounts)).stdout)
   context.tracker.log('device_owner', `$ ${READ_COMMANDS.accounts} -> ${accounts.toString()} accounts`)
   return accounts === 0

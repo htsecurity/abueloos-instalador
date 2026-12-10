@@ -200,6 +200,46 @@ describe('runInstall: device owner', () => {
     expect(sleeps).toEqual([5000, 5000])
   })
 
+  test('just-booted Android 17: a retry that only says "already an admin" is still the warm-up, not a failure', async () => {
+    // Seen on the API 37 emulator: the first refused attempt leaves AbueloOS as active admin, and some of the
+    // next attempts print only that notice (exit 255) without the accounts exception.
+    const warmingUp = failed(fixture('dpm-set-device-owner.accounts.txt'))
+    const leftoverAdmin = failed(fixture('dpm-set-device-owner.leftover-admin.txt'))
+    let owner = false
+    const { report, commands } = await install({
+      replies: {
+        [SET_OWNER]: (_command, call) => {
+          if (call === 1) return warmingUp
+          if (call < 4) return leftoverAdmin
+          owner = true
+          return { stdout: fixture('dpm-set-device-owner.success.txt') }
+        },
+        'dumpsys device_policy': () => ({
+          stdout: fixture(owner ? 'dumpsys-device-policy.provisioned.txt' : 'dumpsys-device-policy.fresh.txt'),
+        }),
+      },
+    })
+    expect(report.error).toBeUndefined()
+    expect(report.ok).toBe(true)
+    expect(commands.filter((command) => command === SET_OWNER)).toHaveLength(4)
+  })
+
+  test('the "already an admin" notice alone never becomes a retry loop when the phone really lists accounts', async () => {
+    let accountReads = 0
+    const { report, commands } = await install({
+      replies: {
+        [SET_OWNER]: failed(fixture('dpm-set-device-owner.leftover-admin.txt')),
+        'dumpsys account': () => {
+          accountReads += 1
+          return { stdout: fixture(accountReads === 1 ? 'dumpsys-account.fresh.txt' : 'dumpsys-account.with-accounts.synthetic.txt') }
+        },
+      },
+    })
+    expect(report.ok).toBe(false)
+    expect(report.error?.code).toBe('device_owner_failed')
+    expect(commands.filter((command) => command === SET_OWNER)).toHaveLength(1)
+  })
+
   test('gives up after a bounded number of retries', async () => {
     const { report, commands } = await install({ replies: { [SET_OWNER]: failed(fixture('dpm-set-device-owner.accounts.txt')) } })
     expect(report.ok).toBe(false)
