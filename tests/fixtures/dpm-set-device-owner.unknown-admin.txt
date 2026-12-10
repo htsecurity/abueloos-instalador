@@ -1,0 +1,4 @@
+
+Exception occurred while executing 'set-device-owner':
+java.lang.IllegalArgumentException: Unknown admin: ComponentInfo{org.abueloos.os/org.abueloos.os.NoSuchReceiver}
+	at com.android.server.devicepolicy.DevicePolicyManagerService.findAdmin(DevicePolicyManagerService.java:3219)

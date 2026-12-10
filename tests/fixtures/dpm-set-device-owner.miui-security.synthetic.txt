@@ -1,0 +1,4 @@
+Exception occurred while executing 'set-device-owner':
+java.lang.SecurityException: Neither user 2000 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+	at android.app.ContextImpl.enforce(ContextImpl.java:2096)
+	at android.app.ContextImpl.enforceCallingOrSelfPermission(ContextImpl.java:2124)

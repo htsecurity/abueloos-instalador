@@ -1,0 +1,12 @@
+node_modules
+dist
+*.local
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+.playwright-mcp
+*.tsbuildinfo
+.DS_Store
+media/*.mp4

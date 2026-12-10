@@ -1,0 +1,4 @@
+
+Exception occurred while executing 'set-device-owner':
+java.lang.IllegalStateException: Trying to set the device owner (org.abueloos.os/.AbueloDeviceAdminReceiver), but device owner (org.abueloos.os/.AbueloDeviceAdminReceiver) is already set.
+	at com.android.server.devicepolicy.DevicePolicyManagerService.enforceCanSetDeviceOwnerLocked(DevicePolicyManagerService.java:10980)

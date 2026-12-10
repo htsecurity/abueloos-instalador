@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
+
+/*
+ * htsecurity "signal and ink" tokens. The default Tailwind palette is removed on purpose:
+ * components can only use the colors named here.
+ */
+@theme {
+  --color-*: initial;
+
+  --color-white: #ffffff;
+  --color-paper: #f4f6fb;
+
+  --color-signal: #ffc21a;
+  --color-signal-deep: #f2b200;
+  --color-signal-tint: #fff4cf;
+
+  --color-ink: #0e1b3d;
+  --color-ink-deep: #08122b;
+  --color-ink-soft: #414c6b;
+  --color-ink-mute: #5d6887;
+
+  --color-rail-text: #c3cce4;
+  --color-rail-line: #5f70a0;
+
+  --color-line: #cdd5e6;
+  --color-line-strong: #7682a3;
+
+  --color-danger: #b3261e;
+  --color-danger-tint: #fdecea;
+  --color-ok: #17663a;
+  --color-ok-tint: #e4f3ea;
+
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono:
+    'Atkinson Hyperlegible Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --animate-nudge: nudge 1.6s ease-in-out infinite;
+
+  @keyframes nudge {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 var(--color-signal);
+    }
+    50% {
+      box-shadow: 0 0 0 6px var(--color-signal-tint);
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 112.5%;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  /* One focus style everywhere: ink on paper. Dark surfaces opt into the signal ring with .on-ink. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 0.375rem;
+  }
+
+  .on-ink :focus-visible {
+    outline-color: var(--color-signal);
+  }
+
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
+  button,
+  summary,
+  label,
+  [role='radio'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

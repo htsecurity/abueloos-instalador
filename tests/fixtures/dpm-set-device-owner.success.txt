@@ -1,0 +1,2 @@
+Success: Device owner set to package org.abueloos.os/.AbueloDeviceAdminReceiver
+Active admin set to component org.abueloos.os/.AbueloDeviceAdminReceiver
