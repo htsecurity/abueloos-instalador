@@ -42,6 +42,8 @@ export const READ_COMMANDS = {
   accounts: 'dumpsys account',
   devicePolicy: 'dumpsys device_policy',
   users: 'pm list users',
+  /** Lists users some makers leave out of `pm list users`, and gives each one's type (clone, work…). */
+  userDetails: 'dumpsys user',
   battery: 'dumpsys battery',
   homeRoleHolders: `cmd role get-role-holders --user 0 ${HOME_ROLE}`,
 } as const
@@ -50,6 +52,22 @@ export function packagePathCommand(packageName: string): string {
   // Same validation as the manifest: the name goes into a shell string.
   assertSafeIdentity(packageName, `${packageName}/.X`)
   return `pm path ${packageName}`
+}
+
+/** The main user. Never removed: it is the phone itself. */
+export const MAIN_USER_ID = 0
+/**
+ * Where Xiaomi (Second space / Dual apps) and Oppo, Realme and OnePlus ("Clone apps") keep their clone user. Some of
+ * these phones leave it out of every list while `dpm` still counts it, so it is the one id tried without seeing it.
+ */
+export const HIDDEN_CLONE_USER_ID = 999
+
+/** `pm remove-user <id>`: only a positive whole number reaches the shell, and never the main user. */
+export function removeUserCommand(userId: number): string {
+  if (!Number.isSafeInteger(userId) || userId <= MAIN_USER_ID) {
+    throw new Error(`refusing to remove user ${String(userId)}`)
+  }
+  return `pm remove-user ${userId.toString()}`
 }
 
 export function buildInstallCommands(manifest: Pick<ApkManifest, 'package' | 'adminReceiver'>): InstallCommands {

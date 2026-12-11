@@ -29,3 +29,16 @@ The files ending in `.synthetic.txt` are NOT captures.
 - `dpm-set-device-owner.miui-security.synthetic.txt`: no Xiaomi was connected. The exception line is the one the OwnDroid
   README (github.com/BinTianqi/OwnDroid, "MIUI & HyperOS") documents for `dpm set-device-owner` when "USB debugging
   (Security settings)" is off; the banner and the stack frames were written by hand.
+
+Added on 2026-12-11 (same emulator, issue #10 of the public repo: «más de un usuario» on a Realme):
+
+| File | Command | State of the phone |
+| --- | --- | --- |
+| `dumpsys-user.clone-and-second.txt` | `dumpsys user` | after `pm create-user --profileOf 0 --user-type android.os.usertype.profile.CLONE clone` and `pm create-user test` |
+| `pm-list-users.clone-and-second.txt` | `pm list users` | same state |
+| `pm-remove-user.success.txt` | `pm remove-user 10` | the clone profile above |
+| `pm-remove-user.missing.txt` | `pm remove-user 999` | no user 999 on the phone (exit 1) |
+| `dpm-set-device-owner.admin-being-removed.txt` | `dpm set-device-owner …` | retried seconds after a refusal for extra users (exit 255, first 3 lines) |
+
+A clone profile alone is enough for `dpm set-device-owner` to answer "already several users on the device".
+| `dumpsys-user.removing.txt` | `dumpsys user`, cut to the two `UserInfo` blocks' first lines | 1 s after `pm remove-user 16`; the line disappeared after 5 s |

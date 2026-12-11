@@ -19,6 +19,7 @@ const DEVICE: DeviceInfo = {
   accountCount: 0,
   deviceOwnerPackage: 'org.abueloos.os',
   userCount: 1,
+  extraUsers: [],
   batteryPercent: 64,
   abueloosInstalled: true,
 }

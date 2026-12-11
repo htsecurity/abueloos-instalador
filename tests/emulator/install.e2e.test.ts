@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, test } from 'vitest'
-import { inspectDevice, parseApkManifest, preflight, runInstall, STEP_ORDER } from '../../src/core'
+import { inspectDevice, parseApkManifest, preflight, removeExtraUsers, runInstall, STEP_ORDER } from '../../src/core'
 import type { ApkManifest, DeviceSession, StepEvent } from '../../src/core'
 import { connectDevBridge } from '../../src/transports'
 import { startBridge, webSocketWithOrigin } from '../support/dev-bridge'
@@ -182,6 +182,43 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
         session = undefined
         await bridge.stop()
       }
+    },
+    TEST_TIMEOUT_MS,
+  )
+
+  test(
+    'issue #10: a clone profile and a second user are removed from the page, then the install succeeds',
+    async () => {
+      await resetEmulator()
+      await waitUntilSettled()
+      const { manifest, bytes } = await loadRealApk()
+      await adbCli('shell', 'pm', 'create-user', '--profileOf', '0', '--user-type', 'android.os.usertype.profile.CLONE', 'clone')
+      await adbCli('shell', 'pm', 'create-user', 'test')
+      session = await connectEmulator()
+
+      const before = await inspectDevice(session)
+      expect(before.userCount).toBe(3)
+      expect(before.extraUsers.map((user) => user.type)).toEqual(['profile.CLONE', 'full.SECONDARY'])
+      expect(preflight(before, manifest)).toContainEqual({ code: 'extra_users', severity: 'block', value: '3' })
+
+      await adbCli('install', '-r', APK_FILE)
+      // What the phone in issue #10 did: dpm refuses for "several users" (here run by hand, the installer's preflight stops first).
+      const refusal = await adbCli('shell', 'dpm', 'set-device-owner', manifest.adminReceiver).catch((error: unknown) => String(error))
+      expect(refusal).toMatch(/already several users/)
+
+      const cleanup = await removeExtraUsers(session)
+      expect(cleanup.removed.map((user) => user.type)).toEqual(['profile.CLONE', 'full.SECONDARY'])
+      expect(cleanup.remaining).toEqual([])
+      expect(cleanup.probedHidden).toBe(false)
+      expect((await adbCli('shell', 'pm', 'list', 'users')).match(/UserInfo\{/g)).toHaveLength(1)
+
+      const events: StepEvent[] = []
+      const report = await runInstall(session, bytes, manifest, (event) => events.push(event))
+      await saveLog('emulator-install-after-user-cleanup', events)
+      expect(report.error).toBeUndefined()
+      expect(report.ok).toBe(true)
+      expect(report.deviceOwnerConfirmed).toBe(true)
+      expect(await cliDeviceOwnerLine()).toBe(`admin=ComponentInfo{${PACKAGE}/${PACKAGE}.AbueloDeviceAdminReceiver}`)
     },
     TEST_TIMEOUT_MS,
   )

@@ -14,7 +14,8 @@ pnpm dev
 
 - Asistente de verdad: `http://localhost:5173/` en Chrome o Edge, con un móvil enchufado.
 - Sin móvil: `http://localhost:5173/?demo=ok`. Otros casos: `?demo=accounts`, `?demo=busy`, `?demo=unauthorized`,
-  `?demo=owner-fail`, `?demo=unsupported`, `?demo=already`. Añade `&fast` para que vaya rápido.
+  `?demo=owner-fail`, `?demo=unsupported`, `?demo=already`, `?demo=extra-users` (usuarios de más que se quitan desde la web),
+  `?demo=hidden-user` (usuario escondido que solo ve `dpm`, issue #10). Añade `&fast` para que vaya rápido.
 
 Si tienes `adb` abierto en el ordenador, ciérralo antes (`adb kill-server`): se queda con el móvil y Chrome no puede
 abrirlo.

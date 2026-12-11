@@ -2,10 +2,11 @@ import type { DeviceInfo } from '../../core/types'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../components/Button'
 import { CheckRow } from '../components/CheckRow'
+import { ExtraUsersPanel } from '../components/ExtraUsersPanel'
 import { Icon, Spinner } from '../components/Icon'
 import { IssueCard } from '../components/IssueCard'
 import { ScreenHeading } from '../components/ScreenHeading'
-import { hasBlockingIssue, isConnecting } from '../state'
+import { canRemoveExtraUsers, hasBlockingIssue, isConnecting } from '../state'
 import type { WizardState } from '../state'
 
 interface CheckScreenProps {
@@ -15,6 +16,7 @@ interface CheckScreenProps {
   readonly onInstall: () => void
   readonly onRecheck: () => void
   readonly onOtherPhone: () => void
+  readonly onRemoveExtraUsers: () => void
 }
 
 interface FactProps {
@@ -32,12 +34,22 @@ function Fact({ label, value, mono = false }: FactProps) {
   )
 }
 
-export function CheckScreen({ state, device, onConfirmChange, onInstall, onRecheck, onOtherPhone }: CheckScreenProps) {
+export function CheckScreen({
+  state,
+  device,
+  onConfirmChange,
+  onInstall,
+  onRecheck,
+  onOtherPhone,
+  onRemoveExtraUsers,
+}: CheckScreenProps) {
   const { t } = useI18n()
   const copy = t.check
   const blocked = hasBlockingIssue(state)
   const rechecking = isConnecting(state)
   const canInstall = state.ownershipConfirmed && !blocked && !rechecking
+  const cleaning = state.cleanupPhase === 'running'
+  const offerCleanup = canRemoveExtraUsers(state) || cleaning
 
   return (
     <div className="space-y-9">
@@ -74,15 +86,31 @@ export function CheckScreen({ state, device, onConfirmChange, onInstall, onReche
         )}
       </section>
 
+      {offerCleanup && (
+        <ExtraUsersPanel
+          users={device.extraUsers}
+          result={state.cleanupResult}
+          busy={cleaning}
+          disabled={rechecking}
+          onRemove={onRemoveExtraUsers}
+        />
+      )}
+      {!offerCleanup && state.cleanupResult !== null && state.cleanupResult.removed.length > 0 && !blocked && (
+        <p className="flex items-start gap-2 font-semibold text-ok">
+          <Icon name="check" className="mt-0.5 size-6" />
+          {t.extraUsers.removed(state.cleanupResult.removed.length)}
+        </p>
+      )}
+
       {blocked ? (
         <div className="space-y-4">
           <p className="font-semibold">{copy.blockedHint}</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button onClick={onRecheck} disabled={rechecking}>
+            <Button variant={offerCleanup ? 'secondary' : 'primary'} onClick={onRecheck} disabled={rechecking || cleaning}>
               {rechecking && <Spinner />}
               {rechecking ? copy.rechecking : copy.recheck}
             </Button>
-            <Button variant="quiet" onClick={onOtherPhone} disabled={rechecking}>
+            <Button variant="quiet" onClick={onOtherPhone} disabled={rechecking || cleaning}>
               {copy.otherPhone}
             </Button>
           </div>

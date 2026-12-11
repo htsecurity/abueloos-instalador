@@ -3,6 +3,7 @@ import type { InstallCommands } from './commands'
 import { READ_COMMANDS } from './commands'
 import { classifyDeviceOwnerFailure, describeDeviceOwnerFailure } from './dpm-errors'
 import { isRoleHolder, parseAccountCount, parseDeviceOwner } from './parsers'
+import { listUsers } from './inspect'
 import { formatLogLine } from './step-tracker'
 import type { StepTracker } from './step-tracker'
 import { InstallerError } from './types'
@@ -90,6 +91,13 @@ async function readDeviceOwner(context: StepContext): Promise<string | null> {
  */
 const LEFTOVER_ADMIN_NOTICE = /was already an admin for user \d+\. No need to set it again/i
 
+/**
+ * Printed for a few seconds after dpm refused (the refused admin is still being cleaned up). Seen on the Android 14
+ * emulator when retrying right after removing an extra user: the second try, 3 s later, succeeded.
+ */
+const ADMIN_BEING_REMOVED = /Trying to set an admin which is being removed/i
+const ADMIN_BEING_REMOVED_DELAY_MS = 3000
+
 /** True when dpm blames accounts (or only repeats the leftover-admin notice) but the phone lists none. */
 async function isAccountCheckWarmingUp(context: StepContext, failure: ShellResult): Promise<boolean> {
   const output = `${failure.stdout}\n${failure.stderr}`
@@ -111,12 +119,24 @@ async function runSetDeviceOwner(context: StepContext): Promise<SetDeviceOwnerOu
   for (let attempt = 1; ; attempt += 1) {
     const result = await run(context, 'device_owner', context.commands.setDeviceOwner)
     if (result.exitCode === 0) return { result }
-    const reason = classifyDeviceOwnerFailure(`${result.stdout}\n${result.stderr}`)
+    const output = `${result.stdout}\n${result.stderr}`
+    const reason = classifyDeviceOwnerFailure(output)
+    if (ADMIN_BEING_REMOVED.test(output) && attempt < DEVICE_OWNER_MAX_ATTEMPTS) {
+      await context.sleep(ADMIN_BEING_REMOVED_DELAY_MS)
+      continue
+    }
     if (!(await isAccountCheckWarmingUp(context, result))) return { result, reason }
     // Out of attempts while the phone itself lists no accounts: telling the person to remove accounts would be wrong.
     if (attempt >= DEVICE_OWNER_MAX_ATTEMPTS) return { result, reason: 'account_check_not_ready' }
     await context.sleep(DEVICE_OWNER_RETRY_DELAY_MS)
   }
+}
+
+/** Evidence for a report: which users the phone admits to when dpm says there are several. */
+async function logUsers(context: StepContext): Promise<void> {
+  const users = await listUsers(context.session)
+  const described = users.map((user) => `${user.id.toString()} ${user.type ?? '?'} ${user.name ?? ''}`.trim())
+  context.tracker.log('device_owner', `users seen by pm list users + dumpsys user: ${described.join(', ') || 'none'}`)
 }
 
 /** Script step 3. Skipped when AbueloOS already is the device owner; confirmed by reading the policy back. */
@@ -125,6 +145,7 @@ const setDeviceOwner: StepRunner = async (context) => {
   if ((await readDeviceOwner(context)) === manifest.package) return 'ok'
 
   const { result, reason } = await runSetDeviceOwner(context)
+  if (reason === 'extra_users') await logUsers(context)
   if (reason !== undefined) {
     const detail = describeDeviceOwnerFailure(`${result.stdout}\n${result.stderr}`)
     throw new InstallerError('device_owner_failed', detail, reason)

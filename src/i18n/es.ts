@@ -107,8 +107,9 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     title: ownerFailedTitle,
     body: `El móvil dice que tiene más de un usuario, y Android solo lo permite con uno. ${ownerFailedState}`,
     tips: [
-      'En el móvil, busca «usuarios» en Ajustes y quita los invitados, los perfiles de trabajo o el «segundo espacio». Después pulsa «Reintentar».',
-      'Si no los encuentras, restablece el móvil de fábrica y empieza de nuevo.',
+      'Pulsa el botón de abajo: busca el usuario escondido y lo quita desde aquí, sin restablecer el móvil.',
+      'Si no funciona, en el móvil busca en Ajustes «clonar», «privado», «segundo espacio» y «usuarios», y quita lo que encuentres (apps clonadas, espacio privado, invitados, perfil de trabajo). Después pulsa «Reintentar».',
+      'Si aun así sigue, restablece el móvil de fábrica y empieza de nuevo sin clonar ninguna app.',
     ],
   },
   already_has_owner: {
@@ -295,7 +296,7 @@ const preflight: Record<PreflightCode, PreflightCopy> = {
       isCount(value) ? `Este móvil tiene ${value} usuarios` : 'No se ha podido saber cuántos usuarios tiene este móvil',
     fix: (value) =>
       isCount(value)
-        ? 'Solo puede haber uno. Quita los usuarios invitados o los perfiles de trabajo en Ajustes (busca «usuarios»), o restablece el móvil de fábrica.'
+        ? 'Solo puede haber uno. Puedes quitar los demás desde aquí, con el botón de abajo, sin restablecer el móvil.'
         : unreadableFix,
   },
   already_provisioned: {
@@ -504,6 +505,30 @@ export const es = {
   },
   errors,
   deviceOwnerReasons,
+  extraUsers: {
+    title: 'Quitar los usuarios que sobran',
+    listedLead: 'Además del usuario principal, el móvil tiene:',
+    hiddenLead:
+      'El móvil no dice cuál es. En Realme, Oppo, OnePlus y Xiaomi suele ser «Clonar apps» o «Segundo espacio», que crean un usuario escondido. Podemos buscarlo y quitarlo.',
+    warning: 'Se borra todo lo que haya dentro de ellos, por ejemplo un WhatsApp clonado. Lo del usuario principal no se toca.',
+    remove: 'Borrar estos usuarios',
+    removeHidden: 'Buscar y quitar el usuario escondido',
+    named: (label: string, name: string) => `${label} («${name}»)`,
+    removing: 'Quitando usuarios del móvil',
+    removed: (count: number) => (count === 1 ? 'Se ha quitado 1 usuario.' : `Se han quitado ${count.toString()} usuarios.`),
+    hiddenNotFound:
+      'No hemos encontrado ningún usuario escondido. Prueba lo que pone en «Qué puedes probar» y cuéntanoslo en GitHub con los detalles técnicos.',
+    remaining: (names: string) =>
+      `El móvil no ha dejado quitar: ${names}. Quítalos en Ajustes o restablece el móvil de fábrica.`,
+    types: {
+      CLONE: 'Apps clonadas',
+      MANAGED: 'Perfil de trabajo',
+      PRIVATE: 'Espacio privado',
+      GUEST: 'Invitado',
+      SECONDARY: 'Otro usuario',
+      other: 'Usuario extra',
+    },
+  },
   done: {
     title: 'Ya está',
     lead: 'AbueloOS está instalado y es el dueño del móvil. Mira su pantalla: tiene que salir la pantalla de inicio de AbueloOS.',

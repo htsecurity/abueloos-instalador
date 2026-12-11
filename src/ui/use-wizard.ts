@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { InstallerError } from '../core/types'
 import type { DeviceSession, InstallerErrorCode } from '../core/types'
 import type { InstallerClient, LoadedApk } from './installer-client'
-import { canStartInstall, createInitialState, wizardReducer } from './state'
+import { canRemoveExtraUsers, canStartInstall, createInitialState, wizardReducer } from './state'
 import type { Failure, PhoneBrand, PrepareStepId, WizardState } from './state'
 
 export interface WizardActions {
@@ -18,6 +18,11 @@ export interface WizardActions {
   setOwnershipConfirmed(confirmed: boolean): void
   /** Starts the install, or retries it after a failure. */
   install(): void
+  /**
+   * Removes the extra users the phone has (deleting what is inside them), then checks the phone again, or retries
+   * the install when that is where it stopped. Only bound to a button that says what will be deleted.
+   */
+  removeExtraUsers(): void
   restart(): void
 }
 
@@ -142,6 +147,37 @@ export function useWizard(client: InstallerClient): Wizard {
     void run()
   }, [client, ensureApk])
 
+  const removeExtraUsers = useCallback((): void => {
+    const current = stateRef.current
+    if (!canRemoveExtraUsers(current)) return
+    const session = sessionRef.current
+    if (session === null) {
+      dispatch({ type: 'connect_failed', failure: { code: 'connection_lost', detail: 'no open session' } })
+      return
+    }
+    const fromCheck = current.screen === 'check'
+    runIdRef.current += 1
+    const runId = runIdRef.current
+    const isCurrent = (): boolean => runIdRef.current === runId
+
+    const run = async (): Promise<void> => {
+      dispatch({ type: 'cleanup_started' })
+      try {
+        const result = await client.removeExtraUsers(session)
+        if (!isCurrent()) return
+        dispatch({ type: 'cleanup_finished', result })
+        // The screen still shows the old findings: look at the phone again, or go on with the install.
+        if (fromCheck) connect()
+        else if (result.removed.length > 0) install()
+      } catch (error) {
+        if (!isCurrent()) return
+        closeSession()
+        dispatch({ type: 'connect_failed', failure: toFailure(error) })
+      }
+    }
+    void run()
+  }, [client, closeSession, connect, install])
+
   const releaseDevice = useCallback((): void => {
     runIdRef.current += 1
     closeSession()
@@ -165,9 +201,10 @@ export function useWizard(client: InstallerClient): Wizard {
       releaseDevice,
       setOwnershipConfirmed: (confirmed) => dispatch({ type: 'ownership_confirmation_changed', confirmed }),
       install,
+      removeExtraUsers,
       restart,
     }),
-    [connect, install, releaseDevice, restart],
+    [connect, install, releaseDevice, removeExtraUsers, restart],
   )
 
   return { state, actions }

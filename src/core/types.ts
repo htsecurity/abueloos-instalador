@@ -71,6 +71,27 @@ export class InstallerError extends Error {
   }
 }
 
+/** One Android user or profile, as the phone lists it. */
+export interface AndroidUser {
+  readonly id: number
+  /** Name the phone gives it ("Owner", "work", "clone"…), or null when it has none. */
+  readonly name: string | null
+  /** Android user type without its prefix, e.g. "profile.CLONE", "full.SECONDARY". Only `dumpsys user` tells it. */
+  readonly type: string | null
+}
+
+/** What removeExtraUsers did. Nothing here is personal: ids, names the phone gives and Android user types. */
+export interface UserCleanupResult {
+  /** Users that were listed (or probed) and are gone now. */
+  readonly removed: readonly AndroidUser[]
+  /** Extra users still on the phone afterwards (the phone refused, or Android kept them). */
+  readonly remaining: readonly AndroidUser[]
+  /** True when the phone listed no extra user and the hidden clone-apps user (999) was tried blindly. */
+  readonly probedHidden: boolean
+  /** Technical lines for the log (command + short output). */
+  readonly logLines: readonly string[]
+}
+
 export interface DeviceInfo {
   readonly serial: string
   readonly manufacturer: string
@@ -83,8 +104,10 @@ export interface DeviceInfo {
   readonly accountCount: number
   /** Package name of the current device owner, or null. */
   readonly deviceOwnerPackage: string | null
-  /** Android users on the phone (owner, guests, work profiles). Device owner needs exactly 1. */
+  /** Android users on the phone (owner, guests, work profiles, clone apps). Device owner needs exactly 1. */
   readonly userCount: number
+  /** Every user except the main one (id 0), from `pm list users` and `dumpsys user` together. */
+  readonly extraUsers: readonly AndroidUser[]
   /** 0-100, or null when the phone does not report it. */
   readonly batteryPercent: number | null
   readonly abueloosInstalled: boolean

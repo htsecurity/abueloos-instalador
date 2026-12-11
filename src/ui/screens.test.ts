@@ -24,6 +24,7 @@ const DEVICE: DeviceInfo = {
   accountCount: 0,
   deviceOwnerPackage: 'org.abueloos.os',
   userCount: 1,
+  extraUsers: [],
   batteryPercent: 64,
   abueloosInstalled: true,
 }
@@ -78,6 +79,7 @@ describe('a failed install', () => {
         state: { ...DONE_STATE, screen: 'install', installPhase: 'failed', installFailure: failure, steps: { ...STEPS, device_owner: 'failed' } },
         onRetry: noop,
         onReconnect: noop,
+        onRemoveExtraUsers: noop,
       }),
     )
 
@@ -86,6 +88,18 @@ describe('a failed install', () => {
     expect(markup).toContain('Depuración USB (Ajustes de seguridad)')
     expect(markup).not.toContain('restablece el móvil de fábrica')
     expect(markup).toContain(`>${es.install.retry}<`)
+  })
+
+  test('"several users" that no list shows: offers to look for the hidden user, saying what it deletes', () => {
+    const markup = failed({ code: 'device_owner_failed', detail: 'extra_users: ...', reason: 'extra_users' })
+    expect(markup).toContain(es.extraUsers.hiddenLead)
+    expect(markup).toContain(es.extraUsers.warning)
+    expect(markup).toContain(`>${es.extraUsers.removeHidden}<`)
+  })
+
+  test('other refusals do not offer to remove users', () => {
+    const markup = failed({ code: 'device_owner_failed', detail: 'has_accounts: ...', reason: 'has_accounts' })
+    expect(markup).not.toContain(es.extraUsers.removeHidden)
   })
 
   test('an AbueloOS that cannot be replaced has no retry button', () => {

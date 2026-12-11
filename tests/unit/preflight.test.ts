@@ -12,6 +12,7 @@ const READY: DeviceInfo = {
   accountCount: 0,
   deviceOwnerPackage: null,
   userCount: 1,
+  extraUsers: [],
   batteryPercent: 80,
   abueloosInstalled: false,
 }

@@ -4,6 +4,7 @@
  */
 import { InstallerError, STEP_ORDER } from '../core/types'
 import type {
+  AndroidUser,
   ApkManifest,
   DeviceInfo,
   DeviceSession,
@@ -12,10 +13,23 @@ import type {
   StepEvent,
   StepId,
   StepStatus,
+  UserCleanupResult,
 } from '../core/types'
 import type { ApkProgressHandler, InstallerClient, LoadedApk } from './installer-client'
 
-export const DEMO_SCENARIOS = ['ok', 'accounts', 'busy', 'unauthorized', 'owner-fail', 'unsupported', 'already'] as const
+export const DEMO_SCENARIOS = [
+  'ok',
+  'accounts',
+  'busy',
+  'unauthorized',
+  'owner-fail',
+  'unsupported',
+  'already',
+  // A work profile and cloned apps the check finds; removing them from the page fixes it.
+  'extra-users',
+  // Issue #10 (Realme): no list shows the extra user, dpm refuses; the hidden clone-apps user is found and removed.
+  'hidden-user',
+] as const
 export type DemoScenario = (typeof DEMO_SCENARIOS)[number]
 
 export interface DemoOptions {
@@ -53,6 +67,14 @@ const STEP_LOG: Readonly<Record<StepId, string>> = {
   verify: '$ dumpsys device_policy; cmd role get-role-holders android.app.role.HOME -> confirmed',
 }
 
+const SEVERAL_USERS_DETAIL =
+  'java.lang.IllegalStateException: Not allowed to set the device owner because there are already several users on the device.'
+const DEMO_EXTRA_USERS: readonly AndroidUser[] = [
+  { id: 10, name: 'Trabajo', type: 'profile.MANAGED' },
+  { id: 999, name: null, type: 'profile.CLONE' },
+]
+const HIDDEN_USER: AndroidUser = { id: 999, name: null, type: null }
+
 const OWNER_FAIL_DETAIL =
   'java.lang.IllegalStateException: Not allowed to set the device owner because there are already some accounts on the device'
 
@@ -61,8 +83,9 @@ export function parseDemoScenario(value: string | null): DemoScenario {
   return match ?? 'ok'
 }
 
-function demoDevice(scenario: DemoScenario): DeviceInfo {
+function demoDevice(scenario: DemoScenario, usersRemoved = false): DeviceInfo {
   const provisioned = scenario === 'already'
+  const extraUsers = scenario === 'extra-users' && !usersRemoved ? DEMO_EXTRA_USERS : []
   return {
     serial: 'DEMO-0000-0000',
     manufacturer: 'Demo',
@@ -71,7 +94,8 @@ function demoDevice(scenario: DemoScenario): DeviceInfo {
     sdk: 34,
     accountCount: scenario === 'accounts' ? 2 : 0,
     deviceOwnerPackage: provisioned ? DEMO_PACKAGE : null,
-    userCount: 1,
+    userCount: 1 + extraUsers.length,
+    extraUsers,
     batteryPercent: 78,
     abueloosInstalled: provisioned,
   }
@@ -109,6 +133,7 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
   let connectAttempts = 0
   let installAttempts = 0
   let sessionOpen = false
+  let usersRemoved = false
 
   const session: DeviceSession = {
     serial: demoDevice(scenario).serial,
@@ -144,7 +169,7 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
   async function inspect(): Promise<DeviceInfo> {
     await wait(500)
     assertOpen()
-    return demoDevice(scenario)
+    return demoDevice(scenario, usersRemoved)
   }
 
   async function loadApk(onProgress?: ApkProgressHandler): Promise<LoadedApk> {
@@ -163,8 +188,9 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
   ): Promise<InstallReport> {
     installAttempts += 1
     const ownerFails = scenario === 'owner-fail' && installAttempts === 1
+    const hiddenUserBlocks = scenario === 'hidden-user' && !usersRemoved
     const steps = pendingSteps()
-    const device = demoDevice(scenario)
+    const device = demoDevice(scenario, usersRemoved)
 
     for (const stepId of STEP_ORDER) {
       assertOpen()
@@ -178,6 +204,13 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
         await wait(stepId === 'download_apk' ? 150 : 650)
       }
       assertOpen()
+
+      if (stepId === 'device_owner' && hiddenUserBlocks) {
+        const error = new InstallerError('device_owner_failed', `extra_users: [${SEVERAL_USERS_DETAIL}]`, 'extra_users')
+        steps[stepId] = 'failed'
+        onEvent({ stepId, status: 'failed', logLine: `[demo] $ dpm set-device-owner -> ${SEVERAL_USERS_DETAIL}` })
+        return { ok: false, steps, deviceOwnerConfirmed: false, homeRoleConfirmed: false, device, error }
+      }
 
       if (stepId === 'device_owner' && ownerFails) {
         const error = new InstallerError('device_owner_failed', OWNER_FAIL_DETAIL, 'has_accounts')
@@ -198,8 +231,24 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
     return { ok: true, steps, deviceOwnerConfirmed: true, homeRoleConfirmed, device: provisioned }
   }
 
+  async function removeExtraUsers(): Promise<UserCleanupResult> {
+    await wait(1500)
+    assertOpen()
+    const listed = demoDevice(scenario, usersRemoved).extraUsers
+    const probedHidden = listed.length === 0
+    const hiddenThere = scenario === 'hidden-user' && !usersRemoved
+    const removed = probedHidden ? (hiddenThere ? [HIDDEN_USER] : []) : listed
+    usersRemoved = true
+    const targets = probedHidden ? [HIDDEN_USER] : listed
+    const logLines = targets.map(
+      (user) => `[demo] $ pm remove-user ${user.id.toString()} -> ${removed.includes(user) ? 'Success: removed user' : "Error: couldn't remove user"}`,
+    )
+    return { removed, remaining: [], probedHidden, logLines }
+  }
+
   return {
     isSupported: () => scenario !== 'unsupported',
+    removeExtraUsers,
     connect,
     inspect,
     preflight: demoPreflight,

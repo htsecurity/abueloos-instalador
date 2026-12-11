@@ -61,10 +61,18 @@ function renderScreen({ wizard, browserSupported, isDemo, simulated }: ScreenCon
           onInstall={actions.install}
           onRecheck={actions.connect}
           onOtherPhone={actions.releaseDevice}
+          onRemoveExtraUsers={actions.removeExtraUsers}
         />
       )
     case 'install':
-      return <InstallScreen state={state} onRetry={actions.install} onReconnect={actions.releaseDevice} />
+      return (
+        <InstallScreen
+          state={state}
+          onRetry={actions.install}
+          onReconnect={actions.releaseDevice}
+          onRemoveExtraUsers={actions.removeExtraUsers}
+        />
+      )
     case 'done':
       if (state.report === null) return null
       return (

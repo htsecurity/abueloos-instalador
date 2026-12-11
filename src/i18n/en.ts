@@ -25,8 +25,9 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     title: ownerFailedTitle,
     body: `The phone says it has more than one user, and Android only allows this with one. ${ownerFailedState}`,
     tips: [
-      'On the phone, search for "users" in Settings and remove guests, work profiles or the "second space". Then press "Retry".',
-      'If you cannot find them, factory reset the phone and start again.',
+      'Press the button below: it looks for the hidden user and removes it from here, without resetting the phone.',
+      'If that does not work, search Settings on the phone for "clone", "private", "second space" and "users", and remove what you find (cloned apps, private space, guests, work profile). Then press "Retry".',
+      'If it still fails, factory reset the phone and start again without cloning any app.',
     ],
   },
   already_has_owner: {
@@ -296,7 +297,7 @@ export const en: Dictionary = {
           isCount(value) ? `This phone has ${value} users` : 'Could not tell how many users this phone has',
         fix: (value) =>
           isCount(value)
-            ? 'There can only be one. Remove guest users or work profiles in Settings (search for "users"), or factory reset the phone.'
+            ? 'There can only be one. You can remove the others from here with the button below, without resetting the phone.'
             : unreadableFix,
       },
       already_provisioned: {
@@ -456,6 +457,29 @@ export const en: Dictionary = {
     },
   },
   deviceOwnerReasons,
+  extraUsers: {
+    title: 'Remove the extra users',
+    listedLead: 'Besides the main user, the phone has:',
+    hiddenLead:
+      'The phone does not say which one it is. On Realme, Oppo, OnePlus and Xiaomi it is usually "Clone apps" or "Second space", which create a hidden user. We can look for it and remove it.',
+    warning: 'Everything inside them is deleted, for example a cloned WhatsApp. Nothing in the main user is touched.',
+    remove: 'Delete these users',
+    removeHidden: 'Find and remove the hidden user',
+    named: (label: string, name: string) => `${label} ("${name}")`,
+    removing: 'Removing users from the phone',
+    removed: (count: number) => (count === 1 ? '1 user was removed.' : `${count.toString()} users were removed.`),
+    hiddenNotFound:
+      'No hidden user was found. Try the steps under "What you can try" and tell us on GitHub with the technical details.',
+    remaining: (names: string) => `The phone did not let us remove: ${names}. Remove them in Settings or factory reset the phone.`,
+    types: {
+      CLONE: 'Cloned apps',
+      MANAGED: 'Work profile',
+      PRIVATE: 'Private space',
+      GUEST: 'Guest',
+      SECONDARY: 'Another user',
+      other: 'Extra user',
+    },
+  },
   done: {
     title: 'All done',
     lead: 'AbueloOS is installed and owns the phone. Look at its screen: it should show the AbueloOS home screen.',

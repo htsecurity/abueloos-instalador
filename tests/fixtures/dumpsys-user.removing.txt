@@ -1,0 +1,6 @@
+  UserInfo{0:null:4c13} serialNo=0 isPrimary=true
+    Type: android.os.usertype.full.SYSTEM
+    Flags: 19475 (ADMIN|FULL|INITIALIZED|MAIN|PRIMARY|SYSTEM)
+  UserInfo{16:test5:440} serialNo=16 isPrimary=false <removing> <partial>
+    Type: android.os.usertype.full.SECONDARY
+    Flags: 1088 (DISABLED|FULL)

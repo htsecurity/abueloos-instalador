@@ -8,6 +8,7 @@ import type {
   StepEvent,
   StepId,
   StepStatus,
+  UserCleanupResult,
 } from '../core/types'
 
 /** The wizard screens. 'start' comes before the five stages shown in the progress rail. */
@@ -30,6 +31,9 @@ export type PrepareStepId = (typeof PREPARE_STEPS)[number]
 
 export type ConnectPhase = 'idle' | 'choosing' | 'waiting_authorization' | 'reading' | 'error'
 export type InstallPhase = 'idle' | 'running' | 'failed'
+export type CleanupPhase = 'idle' | 'running'
+/** Value of a preflight issue whose number the phone did not give (see UNKNOWN_VALUE in the core). */
+const UNKNOWN_COUNT = 'unknown'
 
 export interface Failure {
   readonly code: InstallerErrorCode
@@ -55,6 +59,10 @@ export interface WizardState {
   readonly progress: Readonly<Partial<Record<StepId, number>>>
   readonly logLines: readonly string[]
   readonly report: InstallReport | null
+  /** Removing extra users (a work profile, clone apps…) so Android lets AbueloOS become the device owner. */
+  readonly cleanupPhase: CleanupPhase
+  /** What the last removal did. Kept across the re-check that follows it, so the screen can say what happened. */
+  readonly cleanupResult: UserCleanupResult | null
 }
 
 export type WizardAction =
@@ -74,6 +82,8 @@ export type WizardAction =
   | { readonly type: 'step_event'; readonly event: StepEvent }
   | { readonly type: 'install_finished'; readonly report: InstallReport }
   | { readonly type: 'install_failed'; readonly failure: Failure }
+  | { readonly type: 'cleanup_started' }
+  | { readonly type: 'cleanup_finished'; readonly result: UserCleanupResult }
   | { readonly type: 'restarted' }
 
 const MAX_LOG_LINES = 400
@@ -99,6 +109,8 @@ export function createInitialState(): WizardState {
     progress: {},
     logLines: [],
     report: null,
+    cleanupPhase: 'idle',
+    cleanupResult: null,
   }
 }
 
@@ -115,6 +127,16 @@ export function canStartInstall(state: WizardState): boolean {
   if (state.device === null) return false
   if (state.screen === 'check') return state.ownershipConfirmed && !hasBlockingIssue(state)
   return state.screen === 'install' && state.installPhase === 'failed'
+}
+
+/**
+ * True when the page may offer to remove extra users: the check found some, or dpm refused for "several users"
+ * (then the users may be hidden from every list, and the page offers to look for the hidden one).
+ */
+export function canRemoveExtraUsers(state: WizardState): boolean {
+  if (state.device === null || state.cleanupPhase !== 'idle' || isConnecting(state)) return false
+  if (state.screen === 'check') return state.issues.some((issue) => issue.code === 'extra_users' && issue.value !== UNKNOWN_COUNT)
+  return state.screen === 'install' && state.installPhase === 'failed' && state.installFailure?.reason === 'extra_users'
 }
 
 /** Failures where the phone is no longer reachable: retrying on the same connection cannot work. */
@@ -272,6 +294,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         connectPhase: 'error',
         connectFailure: action.failure,
         ownershipConfirmed: false,
+        cleanupPhase: 'idle',
         logLines: appendLog(state.logLines, failureLogLine(action.failure)),
       }
 
@@ -288,6 +311,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         installPhase: 'idle',
         installFailure: null,
         report: null,
+        cleanupPhase: 'idle',
+        cleanupResult: null,
       }
 
     case 'ownership_confirmation_changed':
@@ -329,6 +354,18 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
 
     case 'install_failed':
       return state.installPhase === 'running' ? failInstall(state, action.failure) : state
+
+    case 'cleanup_started':
+      return canRemoveExtraUsers(state) ? { ...state, cleanupPhase: 'running', cleanupResult: null } : state
+
+    case 'cleanup_finished':
+      if (state.cleanupPhase !== 'running') return state
+      return {
+        ...state,
+        cleanupPhase: 'idle',
+        cleanupResult: action.result,
+        logLines: action.result.logLines.reduce(appendLog, state.logLines),
+      }
 
     case 'restarted':
       return { ...createInitialState(), brand: state.brand }

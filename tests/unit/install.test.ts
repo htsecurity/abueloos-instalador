@@ -110,7 +110,7 @@ describe('runInstall on a clean phone', () => {
   test('is read-only until the preflight has passed', async () => {
     const phone = fakePhone()
     await inspectDevice(phone.session)
-    expect(phone.commands.every((command) => /^(getprop|dumpsys (account|device_policy|battery)|pm (list users|path))/.test(command))).toBe(true)
+    expect(phone.commands.every((command) => /^(getprop|dumpsys (account|device_policy|battery|user)|pm (list users|path))/.test(command))).toBe(true)
   })
 })
 
@@ -140,6 +140,41 @@ describe('runInstall: device owner', () => {
     expect(report.deviceOwnerConfirmed).toBe(false)
     expect(commands).not.toContain(ADD_HOME)
     expect(transitions(events).device_owner).toEqual(['running', 'failed'])
+  })
+
+  test('several users: the log lists the users the phone admits to', async () => {
+    const refusal = failed(fixture('dpm-set-device-owner.several-users.txt'))
+    let preflightDone = false
+    const { events } = await install({
+      replies: {
+        [SET_OWNER]: () => {
+          preflightDone = true
+          return refusal
+        },
+        'dumpsys user': () => ({ stdout: preflightDone ? fixture('dumpsys-user.clone-and-second.txt') : '' }),
+      },
+    })
+    const logs = events.flatMap((event) => (event.logLine === undefined ? [] : [event.logLine]))
+    expect(logs).toContainEqual(expect.stringMatching(/users seen .*10 profile\.CLONE clone, 11 full\.SECONDARY test/))
+  })
+
+  test('"admin which is being removed" right after a refusal: waits 3 s and tries again', async () => {
+    let owner = false
+    const { report, commands, sleeps } = await install({
+      replies: {
+        [SET_OWNER]: (_command, call) => {
+          if (call === 1) return failed(fixture('dpm-set-device-owner.admin-being-removed.txt'))
+          owner = true
+          return { stdout: fixture('dpm-set-device-owner.success.txt') }
+        },
+        'dumpsys device_policy': () => ({
+          stdout: fixture(owner ? 'dumpsys-device-policy.provisioned.txt' : 'dumpsys-device-policy.fresh.txt'),
+        }),
+      },
+    })
+    expect(report.ok).toBe(true)
+    expect(commands.filter((command) => command === SET_OWNER)).toHaveLength(2)
+    expect(sleeps[0]).toBe(3000)
   })
 
   test('"success" that the policy dump does not confirm is a failure', async () => {

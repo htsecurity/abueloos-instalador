@@ -9,8 +9,9 @@ import type {
   InstallReport,
   PreflightIssue,
   StepEvent,
+  UserCleanupResult,
 } from '../core/types'
-import { assertPublishableApk, inspectDevice, loadApk, preflight, runInstall } from '../core'
+import { assertPublishableApk, inspectDevice, loadApk, preflight, removeExtraUsers, runInstall } from '../core'
 import { connectWebUsb, isWebUsbSupported } from '../transports/webusb'
 import { createDemoClient, parseDemoScenario } from './demo-client'
 
@@ -43,6 +44,11 @@ export interface InstallerClient {
     manifest: ApkManifest,
     onEvent: (event: StepEvent) => void,
   ): Promise<InstallReport>
+  /**
+   * Removes every user but the main one (deletes what is inside them). Only after the person pressed the button
+   * that says so. Rejects with an InstallerError if the phone is lost.
+   */
+  removeExtraUsers(session: DeviceSession): Promise<UserCleanupResult>
 }
 
 export interface ClientSelection {
@@ -73,6 +79,7 @@ const coreCalls = {
   preflight,
   loadApk: loadPublishableApk,
   runInstall,
+  removeExtraUsers: (session: DeviceSession) => removeExtraUsers(session),
 } satisfies Omit<InstallerClient, 'isSupported' | 'connect'>
 
 /** Real client: WebUSB transport + ADB core. */

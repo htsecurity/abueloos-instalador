@@ -3,6 +3,7 @@ import { InstallerError, STEP_ORDER } from '../core/types'
 import type { DeviceInfo, InstallReport, StepId, StepStatus } from '../core/types'
 import {
   allPrepareStepsTicked,
+  canRemoveExtraUsers,
   canStartInstall,
   createInitialState,
   currentStageIndex,
@@ -20,6 +21,7 @@ const DEVICE: DeviceInfo = {
   accountCount: 0,
   deviceOwnerPackage: null,
   userCount: 1,
+  extraUsers: [],
   batteryPercent: 80,
   abueloosInstalled: false,
 }
@@ -247,5 +249,48 @@ describe('navigation', () => {
   test('restart goes back to the start and keeps only the chosen brand', () => {
     const state = reduce(atCheck(), { type: 'brand_selected', brand: 'samsung' }, { type: 'restarted' })
     expect(state).toEqual({ ...createInitialState(), brand: 'samsung' })
+  })
+})
+
+describe('removing extra users', () => {
+  const EXTRA = [{ code: 'extra_users', severity: 'block', value: '2' }] as const
+  const RESULT = { removed: [{ id: 10, name: 'clone', type: 'profile.CLONE' }], remaining: [], probedHidden: false, logLines: ['$ pm remove-user 10 -> Success: removed user'] }
+
+  test('offered on the check only when the phone has extra users it could count', () => {
+    expect(canRemoveExtraUsers(atCheck())).toBe(false)
+    expect(canRemoveExtraUsers(atCheck([...EXTRA]))).toBe(true)
+    expect(canRemoveExtraUsers(atCheck([{ code: 'extra_users', severity: 'block', value: 'unknown' }]))).toBe(false)
+  })
+
+  test('runs once at a time, then keeps the result and its log through the re-check', () => {
+    const running = wizardReducer(atCheck([...EXTRA]), { type: 'cleanup_started' })
+    expect(running.cleanupPhase).toBe('running')
+    expect(canRemoveExtraUsers(running)).toBe(false)
+    const done = reduce(
+      running,
+      { type: 'cleanup_finished', result: RESULT },
+      { type: 'connect_started' },
+      { type: 'device_reading' },
+      { type: 'device_ready', device: DEVICE, issues: [] },
+    )
+    expect(done.cleanupPhase).toBe('idle')
+    expect(done.cleanupResult).toEqual(RESULT)
+    expect(done.logLines).toContain(RESULT.logLines[0])
+  })
+
+  test('offered after dpm refused for several users, not after other refusals', () => {
+    const failedWith = (reason: 'extra_users' | 'has_accounts'): WizardState =>
+      wizardReducer(atInstalling(), { type: 'install_failed', failure: { code: 'device_owner_failed', detail: '', reason } })
+    expect(canRemoveExtraUsers(failedWith('extra_users'))).toBe(true)
+    expect(canRemoveExtraUsers(failedWith('has_accounts'))).toBe(false)
+  })
+
+  test('a lost phone during the removal ends it', () => {
+    const lost = reduce(atCheck([...EXTRA]), { type: 'cleanup_started' }, {
+      type: 'connect_failed',
+      failure: { code: 'connection_lost', detail: '' },
+    })
+    expect(lost.cleanupPhase).toBe('idle')
+    expect(lost.screen).toBe('connect')
   })
 })
