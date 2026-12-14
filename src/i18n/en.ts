@@ -1,3 +1,4 @@
+import { OFFICIAL_APK } from '../core/official-build'
 import type { DeviceOwnerFailureReason } from '../core/types'
 import { isCount } from './es'
 import type { Dictionary, ErrorCopy } from './es'
@@ -73,7 +74,7 @@ const unreadableFix =
 
 export const en: Dictionary = {
   meta: {
-    title: 'AbueloOS installer',
+    title: `AbueloOS ${OFFICIAL_APK.versionName} installer`,
   },
   common: {
     productName: 'AbueloOS',
@@ -143,9 +144,9 @@ export const en: Dictionary = {
     disconnect: 'You can unplug the cable and turn off USB debugging.',
   },
   start: {
-    tag: 'Open source · 3.4',
+    tag: `Open source · ${OFFICIAL_APK.versionName}`,
     title: "Install AbueloOS on your grandparents' phone",
-    lead: 'Install or update AbueloOS from your computer. You need an Android phone and a USB data cable.',
+    lead: 'Install or update AbueloOS over USB. The app defaults to Spanish. If the phone is set to Italian, the app opens in Italian.',
     trialNote: 'Tested on Android emulators. This installer does not create a backup. Save a copy of important files first.',
     warningTitle: 'Keep your data',
     warningItems: [
@@ -255,7 +256,7 @@ export const en: Dictionary = {
   },
   check: {
     title: 'Is this the phone?',
-    lead: 'This is what the connected phone reports. Check that it is the one you want to convert.',
+    lead: 'Check the make and model of the phone before you install AbueloOS.',
     compareHint:
       'The phone may report its brand and model as a code (for example SM-A125F) instead of the name on the box. If in doubt, compare the model with the one shown in the phone\'s Settings: it is usually under "About phone".',
     fields: {
@@ -431,7 +432,7 @@ export const en: Dictionary = {
     },
     apk_unofficial_build: {
       title: 'This edition could not be verified',
-      body: 'The manifest does not match the open source release of AbueloOS 3.4. No app was sent to the phone.',
+      body: `The manifest does not match the open source release of AbueloOS ${OFFICIAL_APK.versionName}. No app was sent to the phone.`,
       tips: [
         'Reopen the official installer page.',
         'If the problem persists, let us know on GitHub.',

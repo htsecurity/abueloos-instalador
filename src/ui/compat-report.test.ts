@@ -1,9 +1,9 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { STEP_ORDER } from '../core/types'
 import type { DeviceInfo, InstallReport, StepId, StepStatus } from '../core/types'
 import { en } from '../i18n/en'
 import { es } from '../i18n/es'
-import { languageFromLocale } from '../i18n/language'
+import { detectLanguage, rememberLanguage } from '../i18n/language'
 import { buildCompatReport } from './compat-report'
 import { parseDemoScenario } from './demo-client'
 import { selectClient } from './installer-client'
@@ -42,7 +42,7 @@ describe('buildCompatReport', () => {
 
   test('never includes the serial number, in the body or in the address', () => {
     const report = buildCompatReport({ device: DEVICE, report: REPORT, steps: STEPS, t: es })
-    expect(report.body).toContain('AbueloOS 3.4 (APK 7)')
+    expect(report.body).toContain('AbueloOS 3.4.1 (APK 8)')
     expect(report.body).toContain('Tras reiniciar')
     expect(report.body).not.toContain(SERIAL)
     expect(decodeURIComponent(report.url)).not.toContain(SERIAL)
@@ -104,13 +104,26 @@ describe('client selection', () => {
 })
 
 describe('language', () => {
-  test('Spanish locales get Spanish and everything else English', () => {
-    expect(languageFromLocale('es-ES')).toBe('es')
-    expect(languageFromLocale('es')).toBe('es')
-    expect(languageFromLocale('ca-ES')).toBe('es')
-    expect(languageFromLocale('en-GB')).toBe('en')
-    expect(languageFromLocale('et-EE')).toBe('en')
-    expect(languageFromLocale(undefined)).toBe('en')
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  test.each(['es-ES', 'it-IT', 'en-GB'])('starts in Spanish regardless of browser language (%s)', (language) => {
+    vi.stubGlobal('navigator', { language })
+    vi.stubGlobal('window', { localStorage: { getItem: () => null } })
+    expect(detectLanguage()).toBe('es')
+  })
+
+  test('keeps an explicit choice across visits', () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal('window', { localStorage: { getItem: saved.get.bind(saved), setItem: saved.set.bind(saved) } })
+    rememberLanguage('en')
+    expect(detectLanguage()).toBe('en')
+    rememberLanguage('es')
+    expect(detectLanguage()).toBe('es')
+  })
+
+  test('uses Spanish if preferences are unavailable', () => {
+    vi.stubGlobal('window', { localStorage: { getItem: () => { throw new Error('blocked') } } })
+    expect(detectLanguage()).toBe('es')
   })
 })
 

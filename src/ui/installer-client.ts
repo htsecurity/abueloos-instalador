@@ -76,7 +76,12 @@ function loadPublishableApk(onProgress?: ApkProgressHandler): Promise<LoadedApk>
   return loadApk(siteBaseUrl(), onProgress, {
     checkManifest: (manifest) => {
       assertPublishableApk(manifest, { isDevBuild: false })
-      if (manifest.sha256.toLowerCase() !== OFFICIAL_APK.sha256 || manifest.size !== OFFICIAL_APK.size) {
+      if (
+        manifest.versionName !== OFFICIAL_APK.versionName ||
+        manifest.versionCode !== OFFICIAL_APK.versionCode ||
+        manifest.sha256.toLowerCase() !== OFFICIAL_APK.sha256 ||
+        manifest.size !== OFFICIAL_APK.size
+      ) {
         throw new InstallerError('apk_checksum_mismatch', 'Unexpected APK for this release')
       }
     },

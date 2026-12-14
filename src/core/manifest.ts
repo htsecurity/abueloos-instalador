@@ -63,6 +63,8 @@ export const apkManifestSchema = z.object({
   signingCertSha256: z.string().regex(SHA256_HEX).optional(),
   sha256: z.string().regex(SHA256_HEX),
   size: z.number().int().positive().max(MAX_APK_BYTES),
+  versionName: z.string().min(1).max(64).optional(),
+  versionCode: z.number().int().positive().optional(),
 })
 
 export function parseApkManifest(raw: unknown): ApkManifest {

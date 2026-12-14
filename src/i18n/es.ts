@@ -1,3 +1,4 @@
+import { OFFICIAL_APK } from '../core/official-build'
 import type {
   DeviceOwnerFailureReason,
   InstallerErrorCode,
@@ -201,7 +202,7 @@ const errors: Record<InstallerErrorCode, ErrorCopy> = {
   },
   apk_unofficial_build: {
     title: 'No se ha podido verificar esta edición',
-    body: 'La ficha no corresponde a la edición abierta de AbueloOS 3.4. No se ha enviado ninguna aplicación al móvil.',
+    body: `La ficha no corresponde a la edición abierta de AbueloOS ${OFFICIAL_APK.versionName}. No se ha enviado ninguna aplicación al móvil.`,
     tips: [
       'Vuelve a abrir la página oficial del instalador.',
       'Si el problema continúa, avísanos en GitHub.',
@@ -329,7 +330,7 @@ const severity: Record<PreflightIssue['severity'], string> = {
 
 export const es = {
   meta: {
-    title: 'Instalador de AbueloOS',
+    title: `Instalador de AbueloOS ${OFFICIAL_APK.versionName}`,
   },
   common: {
     productName: 'AbueloOS',
@@ -393,9 +394,9 @@ export const es = {
     disconnect: 'Ya puedes desconectar el cable y desactivar la depuración por USB.',
   },
   start: {
-    tag: 'Edición abierta · 3.4',
+    tag: `Edición abierta · ${OFFICIAL_APK.versionName}`,
     title: 'Instala AbueloOS en el móvil de tus abuelos',
-    lead: 'Instala o actualiza AbueloOS desde tu ordenador. Necesitas un móvil Android y un cable USB de datos.',
+    lead: 'Instala o actualiza AbueloOS por USB. La app usa el español por defecto. Si el móvil está en italiano, se abre en italiano.',
     trialNote: 'Versión probada en emuladores Android. El instalador no hace una copia de seguridad. Guarda antes una copia de lo importante.',
     warningTitle: 'Conserva tus datos',
     warningItems: [
@@ -467,7 +468,7 @@ export const es = {
   },
   check: {
     title: '¿Es este el móvil?',
-    lead: 'Comprueba la marca y el modelo antes de instalar la edición abierta de AbueloOS 3.4.',
+    lead: `Comprueba la marca y el modelo antes de instalar la edición abierta de AbueloOS ${OFFICIAL_APK.versionName}.`,
     compareHint:
       'El móvil puede dar la marca y el modelo como un código (por ejemplo SM-A125F) en vez del nombre de la caja. Si dudas, compara el modelo con el que sale en los Ajustes del móvil: suele estar en «Acerca del teléfono» o «Sobre el teléfono».',
     fields: {

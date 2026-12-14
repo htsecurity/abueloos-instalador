@@ -2,11 +2,11 @@
   "package": "org.abueloos.os",
   "adminReceiver": "org.abueloos.os/.AbueloDeviceAdminReceiver",
   "sourceRepo": "https://github.com/htsecurity/movil-abuelos",
-  "sourceCommit": "6267447ef9f0f2c65bfa385a5fed6413bccaf868",
-  "signing": "Official AbueloOS release key (CN=AbueloOS, O=htsecurity). Open edition 3.4, tag v3.4.0.",
+  "sourceCommit": "ec3ff0dd2aa86b445d2a5255a0748b7a3f86c548",
+  "signing": "Official AbueloOS release key (CN=AbueloOS, O=htsecurity). Open edition 3.4.1, tag v3.4.1.",
   "signingCertSha256": "2e80802d95ea45b9985ecc2b4ab9c3b2186add6a564c912c14cda26e77a5401e",
-  "sha256": "bc81e36d33586d54320d4e8a591bfbfaab4dd75225ffb98912253689fdb96bfc",
-  "size": 6864028,
-  "versionCode": 7,
-  "versionName": "3.4"
+  "sha256": "205bffaa117df9d5296a11ced82d4af102d46fa777d364ac147e16f1fceaf86d",
+  "size": 6941924,
+  "versionCode": 8,
+  "versionName": "3.4.1"
 }

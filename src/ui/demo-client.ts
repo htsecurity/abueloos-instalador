@@ -2,6 +2,7 @@
  * Simulated phone for demos, screenshots and UI tests. It never touches USB or the network.
  * Every log line is prefixed with "[demo]" so nobody mistakes it for a real install log.
  */
+import { OFFICIAL_APK } from '../core/official-build'
 import { InstallerError, STEP_ORDER, stepsForMode } from '../core/types'
 import type {
   AndroidUser,
@@ -42,7 +43,7 @@ export interface DemoOptions {
 const DEMO_PACKAGE = 'org.abueloos.os'
 const MIN_SDK = 28
 const LOW_BATTERY_PERCENT = 20
-const DEMO_APK_BYTES = 6_864_028
+const DEMO_APK_BYTES = OFFICIAL_APK.size
 const PROGRESS_TICKS = 5
 const FAST_FACTOR = 0.12
 

@@ -13,23 +13,15 @@ function isLanguage(value: string | null): value is Language {
   return LANGUAGES.some((language) => language === value)
 }
 
-/** Locales of Spain's co-official languages also get Spanish: their speakers read it, and the page has no Catalan, Galician or Basque. */
-const SPANISH_LOCALE = /^(es|ca|gl|eu)(-|$)/i
-
-/** Spanish for Spanish (and Spain's other languages), English for everyone else. */
-export function languageFromLocale(locale: string | undefined): Language {
-  return locale !== undefined && SPANISH_LOCALE.test(locale) ? 'es' : 'en'
-}
-
-/** The language the person chose before, or the browser's language. */
+/** The web wizard starts in Spanish. Android chooses its own app language independently. */
 export function detectLanguage(): Language {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (isLanguage(stored)) return stored
   } catch {
-    // Storage can be blocked (private mode, strict settings): fall back to the browser language.
+    // Storage can be blocked (private mode, strict settings): use the default.
   }
-  return languageFromLocale(navigator.language)
+  return 'es'
 }
 
 export function rememberLanguage(language: Language): void {

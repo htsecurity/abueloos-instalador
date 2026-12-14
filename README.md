@@ -6,13 +6,15 @@ Una página web que instala [AbueloOS](https://github.com/htsecurity/movil-abuel
 móvil al ordenador con un cable, pulsas **Instalar** y esperas. No hace falta instalar nada en el ordenador, ni
 compilar, ni usar la terminal.
 
-> **AbueloOS 3.4 · Edición abierta.** Para actualizar, selecciona **Actualizar y conservar mis datos**.
+> **AbueloOS 3.4.1 · Edición abierta.** Para actualizar, selecciona **Actualizar y conservar mis datos**.
 > El instalador comprueba el APK antes de enviarlo. Si cambia la firma o la versión es inferior, no desinstales la aplicación.
 > Esta versión se ha probado en emuladores. Antes de empezar, haz una copia de lo importante.
 
-[Descargar los APK de AbueloOS 3.4 y Familia 2.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0) · [Practicar sin conectar un teléfono](https://htsecurity.github.io/abueloos-instalador/?demo=update)
+El asistente web empieza en español y recuerda si eliges inglés. La aplicación del móvil usa el español por defecto. Si el móvil está configurado en italiano, AbueloOS se abre en italiano. Desde Android 13 puedes elegir el idioma solo para AbueloOS en los ajustes de aplicaciones.
 
-*English.* Use Chrome or Edge on a computer to install or update AbueloOS 3.4 via USB.
+[AbueloOS 3.4.1](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.1) · [Guida in italiano](https://github.com/htsecurity/movil-abuelos/blob/v3.4.1/android/ITALIANO.md) · [Familia 2.2](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [Practicar sin conectar un teléfono](https://htsecurity.github.io/abueloos-instalador/?demo=update)
+
+*English.* Use Chrome or Edge on a computer to install or update AbueloOS 3.4.1 via USB.
 Keep the default option to preserve data. Full protection is optional. Back up important files first.
 The installer was tested on emulators. Physical USB compatibility depends on the device.
 
@@ -55,13 +57,13 @@ de terceros: su política de contenido solo permite cargar cosas de su propia di
 
 ## De dónde sale el APK
 
-`public/apk/abueloos.apk` es AbueloOS **3.4**, compilado desde la etiqueta
-[`v3.4.0`](https://github.com/htsecurity/movil-abuelos/tree/v3.4.0) (commit `6267447`) con `android/build.sh` y
+`public/apk/abueloos.apk` es AbueloOS **3.4.1**, compilado desde la etiqueta
+[`v3.4.1`](https://github.com/htsecurity/movil-abuelos/tree/v3.4.1) (commit `ec3ff0d`) con `android/build.sh` y
 firmado con la clave oficial de AbueloOS.
 
 | Dato | Valor |
 |---|---|
-| SHA-256 del APK | `bc81e36d33586d54320d4e8a591bfbfaab4dd75225ffb98912253689fdb96bfc` |
+| SHA-256 del APK | `205bffaa117df9d5296a11ced82d4af102d46fa777d364ac147e16f1fceaf86d` |
 | SHA-256 del certificado de firma | `2e80802d95ea45b9985ecc2b4ab9c3b2186add6a564c912c14cda26e77a5401e` |
 
 Para comprobarlo: `shasum -a 256 abueloos.apk` y `apksigner verify --print-certs abueloos.apk`. La página comprueba el tamaño y la huella contra los valores fijados en el código. Solo instala si la ficha `abueloos.apk.json` lleva el certificado

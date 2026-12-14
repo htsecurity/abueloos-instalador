@@ -181,6 +181,8 @@ export interface ApkManifest {
   readonly signingCertSha256?: string
   readonly sha256: string
   readonly size: number
+  readonly versionName?: string | undefined
+  readonly versionCode?: number | undefined
 }
 
 export const STEP_ORDER: readonly StepId[] = [

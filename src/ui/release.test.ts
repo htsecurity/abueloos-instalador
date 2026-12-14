@@ -11,13 +11,15 @@ const release = {
   signing: 'Release',
   sourceRepo: 'local',
   sourceCommit: '1234567',
-  size: 6_864_028,
-  sha256: 'bc81e36d33586d54320d4e8a591bfbfaab4dd75225ffb98912253689fdb96bfc',
+  ...OFFICIAL_APK,
 }
 
 afterEach(() => { vi.unstubAllGlobals() })
 
 test.each([
+  [{ versionName: '3.4' }, 'apk_checksum_mismatch'],
+  [{ versionCode: 7 }, 'apk_checksum_mismatch'],
+  [{ versionCode: undefined }, 'apk_checksum_mismatch'],
   [{ size: release.size - 1 }, 'apk_checksum_mismatch'],
   [{ sha256: 'a'.repeat(64) }, 'apk_checksum_mismatch'],
   [{ signingCertSha256: '0'.repeat(64) }, 'apk_unofficial_build'],
