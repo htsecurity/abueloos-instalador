@@ -42,6 +42,8 @@ describe('buildCompatReport', () => {
 
   test('never includes the serial number, in the body or in the address', () => {
     const report = buildCompatReport({ device: DEVICE, report: REPORT, steps: STEPS, t: es })
+    expect(report.body).toContain('AbueloOS 3.4 (APK 7)')
+    expect(report.body).toContain('Tras reiniciar')
     expect(report.body).not.toContain(SERIAL)
     expect(decodeURIComponent(report.url)).not.toContain(SERIAL)
   })
@@ -96,7 +98,7 @@ describe('client selection', () => {
     const client = selectClient('?demo=owner-fail&fast').client
     const session = await client.connect()
     const apk = await client.loadApk()
-    const report = await client.runInstall(session, apk.bytes, apk.manifest, () => undefined)
+    const report = await client.runInstall(session, apk.bytes, apk.manifest, () => undefined, { mode: 'provision' })
     expect(report.error).toMatchObject({ code: 'device_owner_failed', reason: 'has_accounts' })
   })
 })
@@ -109,5 +111,17 @@ describe('language', () => {
     expect(languageFromLocale('en-GB')).toBe('en')
     expect(languageFromLocale('et-EE')).toBe('en')
     expect(languageFromLocale(undefined)).toBe('en')
+  })
+})
+
+describe('laboratory scenarios for the open edition', () => {
+  test('previous simple installation is distinct from a managed phone', async () => {
+    const { client, isDemo } = selectClient('?demo=update&fast')
+    expect(isDemo).toBe(true)
+    const session = await client.connect()
+    const result = await client.inspect(session)
+    expect(result.abueloosInstalled).toBe(true)
+    expect(result.deviceOwnerPackage).toBeNull()
+    await session.close()
   })
 })

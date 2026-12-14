@@ -1,9 +1,11 @@
 import { STEP_ORDER } from '../core/types'
+import { issuesForMode } from '../core/preflight'
 import type {
   DeviceInfo,
   DeviceOwnerFailureReason,
   InstallerErrorCode,
   InstallReport,
+  InstallMode,
   PreflightIssue,
   StepEvent,
   StepId,
@@ -21,8 +23,6 @@ export const PHONE_BRANDS = ['xiaomi', 'samsung', 'motorola', 'generic'] as cons
 export type PhoneBrand = (typeof PHONE_BRANDS)[number]
 
 export const PREPARE_STEPS = [
-  'factory_reset',
-  'no_google_account',
   'build_number',
   'usb_debugging',
   'plug_cable',
@@ -44,6 +44,7 @@ export interface Failure {
 }
 
 export interface WizardState {
+  readonly mode: InstallMode
   readonly screen: Screen
   readonly brand: PhoneBrand
   readonly tickedSteps: readonly PrepareStepId[]
@@ -66,6 +67,7 @@ export interface WizardState {
 }
 
 export type WizardAction =
+  | { readonly type: 'mode_selected'; readonly mode: InstallMode }
   | { readonly type: 'started' }
   | { readonly type: 'went_back' }
   | { readonly type: 'brand_selected'; readonly brand: PhoneBrand }
@@ -96,6 +98,7 @@ function allSteps(status: StepStatus): Record<StepId, StepStatus> {
 export function createInitialState(): WizardState {
   return {
     screen: 'start',
+    mode: 'preserve',
     brand: 'generic',
     tickedSteps: [],
     connectPhase: 'idle',
@@ -119,12 +122,12 @@ export function allPrepareStepsTicked(state: WizardState): boolean {
 }
 
 export function hasBlockingIssue(state: WizardState): boolean {
-  return state.issues.some((issue) => issue.severity === 'block')
+  return issuesForMode(state.issues, state.mode).some((issue) => issue.severity === 'block')
 }
 
 /** True when the person may start (or retry) the install from the current screen. */
 export function canStartInstall(state: WizardState): boolean {
-  if (state.device === null) return false
+  if (state.device === null || isConnecting(state) || state.cleanupPhase !== 'idle') return false
   if (state.screen === 'check') return state.ownershipConfirmed && !hasBlockingIssue(state)
   return state.screen === 'install' && state.installPhase === 'failed'
 }
@@ -134,6 +137,7 @@ export function canStartInstall(state: WizardState): boolean {
  * (then the users may be hidden from every list, and the page offers to look for the hidden one).
  */
 export function canRemoveExtraUsers(state: WizardState): boolean {
+  if (state.mode !== 'provision' || state.issues.some(issue => issue.severity === 'block' && issue.code !== 'extra_users')) return false
   if (state.device === null || state.cleanupPhase !== 'idle' || isConnecting(state)) return false
   if (state.screen === 'check') return state.issues.some((issue) => issue.code === 'extra_users' && issue.value !== UNKNOWN_COUNT)
   return state.screen === 'install' && state.installPhase === 'failed' && state.installFailure?.reason === 'extra_users'
@@ -241,6 +245,10 @@ function failInstall(state: WizardState, failure: Failure): WizardState {
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
+    case 'mode_selected':
+      if (state.screen !== 'check' || isConnecting(state) || state.cleanupPhase !== 'idle') return state
+      if (state.issues.some(issue => issue.code === 'already_provisioned' || issue.code === 'other_device_owner')) return state
+      return { ...state, mode: action.mode, ownershipConfirmed: false }
     case 'started':
       return state.screen === 'start' ? { ...state, screen: 'prepare' } : state
 
@@ -277,6 +285,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return {
         ...state,
         screen: 'check',
+        mode: 'preserve',
         connectPhase: 'idle',
         connectFailure: null,
         device: action.device,

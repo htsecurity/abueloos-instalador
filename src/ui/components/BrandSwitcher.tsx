@@ -13,7 +13,7 @@ export function BrandSwitcher({ brand, onSelect }: BrandSwitcherProps) {
   return (
     <fieldset>
       <legend className="mb-3 text-lg font-bold">{t.prepare.brandLabel}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <div className="grid grid-cols-2 gap-2 compact:grid-cols-1 sm:flex sm:flex-wrap">
         {PHONE_BRANDS.map((option) => (
           <label
             key={option}

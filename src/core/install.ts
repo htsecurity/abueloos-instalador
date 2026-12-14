@@ -1,15 +1,15 @@
 import { buildInstallCommands, READ_COMMANDS } from './commands'
 import { INSTALL_STEPS } from './install-steps'
 import type { StepContext } from './install-steps'
-import { inspectDevice } from './inspect'
-import { isRoleHolder } from './parsers'
-import { blockingIssues, preflight } from './preflight'
+import { confirmsHome, inspectDevice } from './inspect'
+import { blockingIssues, issuesForMode, preflight } from './preflight'
 import { StepTracker } from './step-tracker'
-import { InstallerError } from './types'
-import type { ApkManifest, DeviceInfo, DeviceSession, InstallReport, StepEvent } from './types'
+import { InstallerError, stepsForMode } from './types'
+import type { ApkManifest, DeviceInfo, DeviceSession, InstallMode, InstallReport, StepEvent } from './types'
 
 /** Clock and timer, replaceable in tests. */
 export interface InstallOptions {
+  readonly mode?: InstallMode
   readonly sleep?: (ms: number) => Promise<void>
   readonly now?: () => number
 }
@@ -33,7 +33,7 @@ async function verify(context: StepContext): Promise<Confirmation> {
   const device = await inspectDevice(session, manifest.package)
   const holders = await session.shell(READ_COMMANDS.homeRoleHolders)
   const deviceOwnerConfirmed = device.deviceOwnerPackage === manifest.package
-  const homeRoleConfirmed = isRoleHolder(holders.stdout, manifest.package)
+  const homeRoleConfirmed = await confirmsHome(session, holders, manifest.package)
   tracker.log(
     'verify',
     `device owner: ${device.deviceOwnerPackage ?? 'none'}, home role: ${holders.stdout.trim() || 'none'}`,
@@ -42,7 +42,7 @@ async function verify(context: StepContext): Promise<Confirmation> {
 }
 
 /**
- * Provisions the phone like scripts/provision_phone.sh (steps 2 to 9), then verifies the result.
+ * By default only install the APK and verify it. Provisioning must be selected explicitly.
  *
  * Resolves with a report in every case once the phone has been inspected: a failed install is
  * `{ ok: false, error }`, not a rejection. It only rejects when the manifest is unsafe or the first
@@ -60,7 +60,8 @@ export async function runInstall(
   const before = await inspectDevice(session, manifest.package)
   const unconfirmed = { deviceOwnerConfirmed: false, homeRoleConfirmed: false }
 
-  const blocked = blockingIssues(preflight(before, manifest))
+  const mode = options.mode === 'provision' ? 'provision' : 'preserve'
+  const blocked = blockingIssues(issuesForMode(preflight(before, manifest), mode))
   if (blocked.length > 0) {
     const detail = blocked.map((issue) => `${issue.code}=${issue.value}`).join(', ')
     const error = new InstallerError('preflight_blocked', detail)
@@ -78,6 +79,7 @@ export async function runInstall(
   }
 
   for (const [stepId, runStep] of INSTALL_STEPS) {
+    if (!stepsForMode(mode).includes(stepId)) continue
     tracker.set(stepId, 'running')
     try {
       tracker.set(stepId, await runStep(context))
@@ -91,6 +93,13 @@ export async function runInstall(
   tracker.set('verify', 'running')
   try {
     const confirmation = await verify(context)
+    if (mode === 'preserve') {
+      if (!confirmation.device.abueloosInstalled || before.deviceOwnerPackage !== confirmation.device.deviceOwnerPackage) {
+        throw new InstallerError('apk_install_failed', 'Could not verify package or unchanged device owner')
+      }
+      tracker.set('verify', 'ok')
+      return { ok: true, mode, steps: tracker.snapshot(), ...confirmation }
+    }
     if (!confirmation.deviceOwnerConfirmed) {
       const error = new InstallerError('device_owner_failed', 'other: the device owner is not set after the install', 'other')
       tracker.set('verify', 'failed', error.message)

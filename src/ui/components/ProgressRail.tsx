@@ -38,7 +38,7 @@ export function ProgressRail({ screen }: ProgressRailProps) {
 
   return (
     <nav aria-label={t.rail.label}>
-      <ol className="flex items-center lg:flex-col lg:items-stretch">
+      <ol className="flex items-center compact:sr-only wide:flex-col wide:items-stretch">
         {STAGES.map((stage, index) => {
           const status = stageState(index, currentIndex)
           const isLast = index === total - 1
@@ -46,15 +46,15 @@ export function ProgressRail({ screen }: ProgressRailProps) {
             <li
               key={stage}
               aria-current={status === 'current' ? 'step' : undefined}
-              className={`flex items-center lg:flex-col lg:items-stretch ${isLast ? '' : 'flex-1 lg:flex-none'}`}
+              className={`flex items-center wide:flex-col wide:items-stretch ${isLast ? '' : 'flex-1 wide:flex-none'}`}
             >
               <div className="flex items-center gap-4">
                 <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-base font-bold lg:size-10 ${NODE[status]}`}
+                  className={`flex size-8 regular:size-9 shrink-0 items-center justify-center rounded-full border-2 text-base font-bold wide:size-10 ${NODE[status]}`}
                 >
                   {status === 'done' ? <Icon name="check" className="size-5" /> : <span aria-hidden="true">{index + 1}</span>}
                 </span>
-                <span className={`sr-only text-lg leading-tight lg:not-sr-only ${LABEL[status]}`}>
+                <span className={`sr-only text-lg leading-tight wide:not-sr-only ${LABEL[status]}`}>
                   {t.rail.stages[stage]}
                   <span className="sr-only"> ({t.rail[status]})</span>
                 </span>
@@ -62,7 +62,7 @@ export function ProgressRail({ screen }: ProgressRailProps) {
               {!isLast && (
                 <span
                   aria-hidden="true"
-                  className={`mx-1.5 h-1 flex-1 rounded-full lg:mx-0 lg:my-1.5 lg:ml-[1.125rem] lg:h-9 lg:w-1 lg:flex-none ${
+                  className={`mx-1 regular:mx-1.5 h-1 flex-1 rounded-full wide:mx-0 wide:my-1.5 wide:ml-[1.125rem] wide:h-9 wide:w-1 wide:flex-none ${
                     index < currentIndex ? 'bg-signal' : 'bg-rail-line'
                   }`}
                 />
@@ -71,7 +71,7 @@ export function ProgressRail({ screen }: ProgressRailProps) {
           )
         })}
       </ol>
-      <p className="mt-3 text-base text-rail-text lg:hidden" aria-hidden="true">
+      <p className="mt-3 text-base text-rail-text wide:hidden" aria-hidden="true">
         {currentStage === undefined
           ? t.rail.notStarted(total)
           : t.rail.position(currentIndex + 1, total, t.rail.stages[currentStage])}

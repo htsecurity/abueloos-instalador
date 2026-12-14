@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { InstallerError } from '../core/types'
-import type { DeviceSession, InstallerErrorCode } from '../core/types'
+import type { DeviceSession, InstallerErrorCode, InstallMode } from '../core/types'
 import type { InstallerClient, LoadedApk } from './installer-client'
 import { canRemoveExtraUsers, canStartInstall, createInitialState, wizardReducer } from './state'
 import type { Failure, PhoneBrand, PrepareStepId, WizardState } from './state'
@@ -16,6 +16,7 @@ export interface WizardActions {
   /** Drops the current phone and goes back to the connect screen. */
   releaseDevice(): void
   setOwnershipConfirmed(confirmed: boolean): void
+  selectMode(mode: InstallMode): void
   /** Starts the install, or retries it after a failure. */
   install(): void
   /**
@@ -122,6 +123,7 @@ export function useWizard(client: InstallerClient): Wizard {
 
   const install = useCallback((): void => {
     if (!canStartInstall(stateRef.current)) return
+    const mode = stateRef.current.mode
     const session = sessionRef.current
     runIdRef.current += 1
     const runId = runIdRef.current
@@ -138,7 +140,7 @@ export function useWizard(client: InstallerClient): Wizard {
         const apk = await ensureApk(isCurrent)
         const report = await client.runInstall(session, apk.bytes, apk.manifest, (event) => {
           if (isCurrent()) dispatch({ type: 'step_event', event })
-        })
+        }, { mode })
         if (isCurrent()) dispatch({ type: 'install_finished', report })
       } catch (error) {
         if (isCurrent()) dispatch({ type: 'install_failed', failure: toFailure(error) })
@@ -200,6 +202,7 @@ export function useWizard(client: InstallerClient): Wizard {
       connect,
       releaseDevice,
       setOwnershipConfirmed: (confirmed) => dispatch({ type: 'ownership_confirmation_changed', confirmed }),
+      selectMode: (mode) => dispatch({ type: 'mode_selected', mode }),
       install,
       removeExtraUsers,
       restart,

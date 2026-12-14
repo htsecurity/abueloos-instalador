@@ -15,7 +15,7 @@ export function LanguageSwitch() {
             lang={option}
             aria-pressed={selected}
             onClick={() => setLanguage(option)}
-            className={`min-h-11 min-w-12 rounded-md px-3 text-base font-bold ${
+            className={`min-h-11 min-w-10 compact:min-w-0 rounded-md px-2 sm:min-w-12 sm:px-3 text-base font-bold ${
               selected ? 'bg-white text-ink' : 'text-rail-text hover:text-white'
             }`}
           >

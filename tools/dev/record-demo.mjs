@@ -110,6 +110,7 @@ try {
 
   await page.getByRole('heading', { name: '¿Es este el móvil?' }).waitFor({ timeout: 60_000 })
   mark('checkScreen')
+  await page.locator('input[value="provision"]').check()
   await sleep(READ_PAUSE_MS * 2)
   await shot('4-check')
   await page.getByRole('checkbox').check()

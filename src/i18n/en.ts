@@ -2,13 +2,10 @@ import type { DeviceOwnerFailureReason } from '../core/types'
 import { isCount } from './es'
 import type { Dictionary, ErrorCopy } from './es'
 
-const plugCableHint = 'If it asks "Allow USB debugging?", tick "Always allow from this computer" and tap "Allow".'
-const skipAccountHint = 'Look for "Skip". If you skip Wi-Fi, the phone normally stops asking for the account.'
+const plugCableHint = 'If it asks "Allow USB debugging?", tap "Allow" only if you recognize this computer. You can leave "Always allow" unchecked.'
 
 const ownerFailedTitle = 'AbueloOS could not be made the owner of the phone'
 const ownerFailedState = 'The app is installed, but the phone is not protected yet.'
-const findAccountsHint =
-  'search for "accounts" in the Settings search box (it is usually called "Passwords & accounts", "Accounts and backup" or "Accounts & sync")'
 const reportWithDetails = 'report it on GitHub with the "Technical details" below'
 
 /** Why Android refused to make AbueloOS the device owner. One explanation per cause: the fix is different each time. */
@@ -17,24 +14,21 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     title: ownerFailedTitle,
     body: `The phone says it still has an account, and Android only allows this on a phone with none. ${ownerFailedState}`,
     tips: [
-      `On the phone, ${findAccountsHint}. If there is an account, remove it and press "Retry".`,
-      'If it keeps failing, factory reset the phone, do not add any account and start again.',
+      'The app is already installed. Open it without full protection and keep your accounts.',
     ],
   },
   extra_users: {
     title: ownerFailedTitle,
     body: `The phone says it has more than one user, and Android only allows this with one. ${ownerFailedState}`,
     tips: [
-      'Press the button below: it looks for the hidden user and removes it from here, without resetting the phone.',
-      'If that does not work, search Settings on the phone for "clone", "private", "second space" and "users", and remove what you find (cloned apps, private space, guests, work profile). Then press "Retry".',
-      'If it still fails, factory reset the phone and start again without cloning any app.',
+      'You can use simple mode with all profiles intact. Keep the users if you want to keep their data.',
     ],
   },
   already_has_owner: {
     title: ownerFailedTitle,
     body: 'The phone says it already has an owner. This is common on company phones or phones that had a management app. The app is installed, but AbueloOS is not the owner.',
     tips: [
-      'The previous owner can only be removed if you factory reset the phone. Then start again without adding any account.',
+      'Do not remove the device manager to install this app.',
       'If it is a company phone, ask the company first: it may not be allowed.',
     ],
   },
@@ -48,7 +42,7 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     body: `The phone does not let this change be made over the cable. It happens on Xiaomi, Redmi and POCO phones when one setting is off. ${ownerFailedState} There is no need to reset it.`,
     tips: [
       'On the phone, open Developer options (usually in Settings › Additional settings), turn on "USB debugging (Security settings)" and press "Retry" here.',
-      'If the phone asks for a SIM card, internet or a Xiaomi account to turn it on, do it. Then sign out of that account in Settings, without resetting the phone, and press "Retry": no account may remain.',
+      'On Xiaomi, look for “Install via USB” and “USB debugging (Security settings)” in Developer options. You can keep your account in simple mode.',
       `If your phone is another brand or this does not work, ${reportWithDetails}. We have not tested this on a real Xiaomi.`,
     ],
   },
@@ -71,8 +65,7 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
   },
 }
 
-const phoneToPhoneNote =
-  'From another Android phone with Chrome it is untested and may not work; it would need a USB-C to USB-C cable or an OTG adapter.'
+const phoneToPhoneNote = 'Open this page on the computer you will connect the phone to.'
 
 /** The phone answered in a way the installer cannot read. Removing things or resetting again changes nothing. */
 const unreadableFix =
@@ -117,17 +110,48 @@ export const en: Dictionary = {
     current: 'current step',
     pending: 'pending',
   },
+  modes: {
+    protectionOnly: 'Full protection is unavailable',
+    keepInstead: 'Return to “Keep my data”',
+    keepUpdate: 'Return to “Update and keep my data”',
+    canKeep: 'You can continue without removing accounts or profiles. Going back only changes the selected option.',
+    updateConfirm: 'I checked the phone and want to update the app and keep my data.',
+    managedConfirm: 'I checked the phone and want to update the app, keeping my data and protection.',
+    updateBody: 'The installed app will be updated. Your data, accounts and profiles stay in place. An incompatible update stops without uninstalling the app.',
+    title: 'How would you like to install AbueloOS?',
+    preserve: 'Keep my data',
+    update: 'Update and keep my data',
+    simpleBody: 'Only the app is installed. Accounts and profiles stay in place. You can choose AbueloOS as your home screen later without locking down the phone.',
+    provision: 'Enable full protection',
+    protectedBody: 'AbueloOS will manage the phone and change the home screen, dialer, permissions and settings. This requires one user and no accounts. Release the phone in FAMILIA to turn protection off.',
+    confirm: 'I checked the phone and want to install only the app.',
+    installButton: 'Install and keep data',
+    updateButton: 'Update and keep data',
+    installed: 'AbueloOS is installed',
+    updated: 'AbueloOS has been updated',
+    finished: 'Android confirmed the installation. The installer kept your accounts and profiles.',
+    stillManaged: 'Protection is still active',
+    managedNext: 'AbueloOS is still the device owner. Check the home buttons and upcoming reminders.',
+    standard: 'Simple mode, without lockdown',
+    standardNext: 'The phone keeps its settings. You can leave AbueloOS and use other apps. Some features require additional permissions.',
+    next: 'Get started',
+    instructions: [
+      'Open AbueloOS from your apps.',
+      'To show its buttons when you press Home, go to Settings › Apps › Default apps › Home app and choose AbueloOS.',
+      'Review phone, camera, microphone, notification and alarm permissions before relying on calls or reminders.',
+    ],
+    disconnect: 'You can unplug the cable and turn off USB debugging.',
+  },
   start: {
-    tag: 'Trial version',
+    tag: 'Open source · 3.4',
     title: "Install AbueloOS on your grandparents' phone",
-    lead: 'AbueloOS turns an Android phone into a simple phone with big buttons, made for older people. This page installs it over a cable and guides you step by step.',
-    trialNote:
-      'This is a trial version. So far it has only been tested on an Android emulator (a simulated phone on a computer), not on real phones, so it may fail on yours. If something fails, the page tells you what to try.',
-    warningTitle: 'Everything on the phone is erased',
+    lead: 'Install or update AbueloOS from your computer. You need an Android phone and a USB data cable.',
+    trialNote: 'Tested on Android emulators. This installer does not create a backup. Save a copy of important files first.',
+    warningTitle: 'Keep your data',
     warningItems: [
-      'The phone must be factory reset and have no Google account. Before that, save the photos, contacts and anything you want to keep.',
-      'AbueloOS becomes the owner of the phone: it decides what can be touched so nothing gets misconfigured. It cannot be uninstalled like a normal app.',
-      'To undo it, release the phone from its FAMILIA screen. If that does not work, it has to be factory reset from recovery mode, and everything is erased again.',
+      'Keep your photos, contacts, accounts and apps. No factory reset is needed.',
+      'Updates need the same signature and a version at least as recent as the installed app.',
+      'Keep the default option to preserve your data. Full protection is optional.',
     ],
     needTitle: 'What you need',
     needItems: [
@@ -148,7 +172,7 @@ export const en: Dictionary = {
   },
   prepare: {
     title: 'Prepare the phone',
-    lead: 'These are five steps you do on the phone. Tick each one when you finish it.',
+    lead: 'Keep your accounts and profiles. Tick these three steps as you complete them.',
     brandLabel: 'Which brand is the phone?',
     brands: {
       xiaomi: 'Xiaomi, Redmi or POCO',
@@ -159,26 +183,6 @@ export const en: Dictionary = {
     hintLabel: 'On your phone:',
     hintNote: 'These hints are a guide: we have not checked them on any real phone, and menus change from model to model. If you cannot find something, use the search box in Settings.',
     steps: {
-      factory_reset: {
-        title: 'Factory reset the phone',
-        body: 'Everything on it is erased. First save the photos, contacts and anything you want to keep.',
-        hints: {
-          xiaomi: 'Usually in Settings › About phone › Factory reset. Or search for "reset" in Settings.',
-          samsung: 'Usually in Settings › General management › Reset. Or search for "reset" in Settings.',
-          motorola: 'Usually in Settings › System › Reset options. Or search for "reset" in Settings.',
-          generic: 'Search for "reset" in Settings. It is usually inside System.',
-        },
-      },
-      no_google_account: {
-        title: 'Finish the welcome screens without adding a Google account',
-        body: 'When the phone asks for a Google account, skip that step. You can skip Wi-Fi too.',
-        hints: {
-          xiaomi: 'Look for "Skip". If it also asks for a Xiaomi account, skip that too.',
-          samsung: 'Look for "Skip". If it also asks for a Samsung account, skip that too.',
-          motorola: skipAccountHint,
-          generic: skipAccountHint,
-        },
-      },
       build_number: {
         title: 'Tap "Build number" 7 times',
         body: 'This reveals a hidden menu: "Developer options".',
@@ -194,7 +198,7 @@ export const en: Dictionary = {
         body: 'It is the permission that lets a computer install things on the phone over the cable.',
         hints: {
           xiaomi:
-            'Usually in Settings › Additional settings › Developer options. Some Xiaomi phones also need "USB debugging (Security settings)" and "Install via USB". If the phone asks for a SIM card, internet or a Xiaomi account to turn them on, do it. Then sign out of that account in Settings, without resetting the phone, before you connect: the installer needs no account to remain. Not tested on a real Xiaomi.',
+            'On Xiaomi, look for “Install via USB” and “USB debugging (Security settings)” in Developer options. You can keep your account in simple mode.',
           samsung:
             'Usually in Settings › Developer options, at the very bottom. If the switch is greyed out or will not turn on, first turn off "Auto Blocker" in Settings › Security and privacy (or search for "Auto Blocker" in Settings), then try again.',
           motorola: 'Usually in Settings › System › Developer options.',
@@ -214,7 +218,7 @@ export const en: Dictionary = {
     },
     progress: (done, total) => `${done} of ${total} steps ticked`,
     continue: 'Continue',
-    continueHint: 'Tick the five steps to continue.',
+    continueHint: 'Tick the three steps to continue.',
     back: 'Back to the beginning',
   },
   connect: {
@@ -225,7 +229,7 @@ export const en: Dictionary = {
     choosingBody: 'Then look at the phone. If it asks "Allow USB debugging?", tap "Allow".',
     waitingTitle: 'Look at the phone: tap Allow',
     waitingBody:
-      'First tick "Always allow from this computer", so the phone does not ask this question again. You have about a minute; after that the page lets you try again.',
+      'Check that this is your computer and tap "Allow". You can leave "Always allow" unchecked. If a minute passes, reconnect the cable.',
     phoneDialogTitle: 'Allow USB debugging?',
     phoneDialogAlways: 'Always allow from this computer',
     phoneDialogDeny: 'Cancel',
@@ -258,7 +262,7 @@ export const en: Dictionary = {
       manufacturer: 'Brand',
       model: 'Model',
       android: 'Android version',
-      serial: 'Serial number',
+      serial: 'Serial (last characters)',
       battery: 'Battery',
     },
     issuesTitle: 'What we saw on the phone',
@@ -284,36 +288,36 @@ export const en: Dictionary = {
         },
         fix: (value) =>
           isCount(value)
-            ? `Remove them in Settings: ${findAccountsHint}. Or reset the phone and do not add any. Then press "Check again".`
+            ? 'You can install just the app and keep your accounts.'
             : unreadableFix,
       },
       other_device_owner: {
         title: () => 'This phone already has another owner',
         fix: (value) =>
-          `Another app (${value}) controls this phone. This is common on company phones. It has to be factory reset before starting again.`,
+          `Another app (${value}) manages this phone. Contact its administrator before continuing.`,
       },
       extra_users: {
         title: (value) =>
           isCount(value) ? `This phone has ${value} users` : 'Could not tell how many users this phone has',
         fix: (value) =>
           isCount(value)
-            ? 'There can only be one. You can remove the others from here with the button below, without resetting the phone.'
+            ? 'You can install just the app and keep all profiles and their data.'
             : unreadableFix,
       },
       already_provisioned: {
         title: () => 'AbueloOS already owns this phone',
         fix: () =>
-          'If you installed it from this page, you can install again to bring it up to date: the same steps are repeated. If it was installed from a computer, this page cannot update it: keep updating it from that computer.',
+          'Only the app will be updated. Protection stays active. Android rejects incompatible signatures without uninstalling the current version.',
       },
       low_battery: {
         title: (value) => `The phone is low on battery (${value}%)`,
         fix: () => 'If you can, let it charge for a while first. If it turns off halfway, the install has to be repeated.',
       },
     },
-    confirm: 'Yes, this is the phone I want to convert. I know AbueloOS will become its owner.',
+    confirm: 'I checked the phone and want AbueloOS to manage it with full protection.',
     install: 'Install AbueloOS',
     confirmHint: 'Tick the box to be able to install.',
-    blockedHint: 'It cannot be installed until the items in red are fixed.',
+    blockedHint: 'Resolve the issues listed above before continuing.',
     recheck: 'Check again',
     rechecking: 'Checking the phone',
     otherPhone: 'Connect another phone',
@@ -396,7 +400,7 @@ export const en: Dictionary = {
       tips: [
         'Unplug the cable and plug it in again. That removes the old question from the phone: do not answer it, it no longer counts.',
         'Unlock the phone, press "Try again" here and pick the phone again.',
-        'When the phone asks again, tick "Always allow from this computer" and tap "Allow". You have about a minute.',
+        'When the phone asks again, tap "Allow" only if you recognize this computer. You can leave "Always allow" unchecked. You have about a minute.',
       ],
     },
     connection_lost: {
@@ -418,34 +422,36 @@ export const en: Dictionary = {
       tips: ['Check that you have an internet connection.', 'Try again.'],
     },
     apk_checksum_mismatch: {
-      title: 'The AbueloOS download does not match the original',
-      body: 'The downloaded file is not the same as the published one, so it is not installed. Nothing was installed on the phone.',
-      tips: ['Try again: the download may have been cut short.', 'If it happens again, stop and report it on GitHub.'],
+      title: 'The installation file is damaged or has changed',
+      body: 'The integrity check failed before the file was sent to the phone.',
+      tips: [
+        'Reload the page to download the current installer.',
+        'If the error persists, stop and let us know on GitHub.',
+      ],
     },
     apk_unofficial_build: {
-      title: 'This copy of the installer is not ready to be used',
-      body: 'The page was published with a trial build of AbueloOS, not the official one, so it installs nothing. Nothing has changed on the phone.',
+      title: 'This edition could not be verified',
+      body: 'The manifest does not match the open source release of AbueloOS 3.4. No app was sent to the phone.',
       tips: [
-        'It is not a problem with your phone or your cable: trying again will not help.',
-        'Tell whoever gave you this address, or report it on GitHub.',
+        'Reopen the official installer page.',
+        'If the problem persists, let us know on GitHub.',
       ],
     },
     apk_install_failed: {
       title: 'The phone did not accept AbueloOS',
       body: 'The phone rejected the installation of the app, or did not finish it in time.',
       tips: [
-        'Unlock the phone and see if there is a question on the screen. If there is, accept it.',
-        'Some Xiaomi phones need "Install via USB" turned on in Developer options. It may ask for a SIM card and a Xiaomi account: turn it on, then sign out of that account in Settings, without resetting the phone.',
+        'Unlock the phone and see if there is a question on the screen. Only accept a prompt to install AbueloOS.',
+        'On Xiaomi, look for “Install via USB” and “USB debugging (Security settings)” in Developer options. You can keep your account in simple mode.',
         'Check that the phone has free space left.',
       ],
     },
     apk_incompatible_existing: {
-      title: 'This phone already has an AbueloOS that this page cannot update',
-      body: 'The AbueloOS on the phone was installed another way (from a computer, with another signature) or is newer than the one on this page, and Android does not allow replacing it. Nothing was changed on the phone: it keeps working as before.',
+      title: 'Android kept the installed version',
+      body: 'The signature differs or the phone already has a newer version. Android stopped the update.',
       tips: [
-        'Keep updating it the way it was installed: from the computer it was set up with.',
-        'Repeating the install from this page will not help: it will fail the same way.',
-        'If you no longer have that computer, ask for help on GitHub before changing anything.',
+        'Keep the app and its data. Do not uninstall it.',
+        'Get the same edition with a matching signature and a version at least as recent as the installed app.',
       ],
     },
     // Shown only if a failure arrives without its reason; the screens pick from deviceOwnerReasons.
@@ -458,19 +464,20 @@ export const en: Dictionary = {
   },
   deviceOwnerReasons,
   extraUsers: {
-    title: 'Remove the extra users',
+    title: 'Delete profiles and their data',
     listedLead: 'Besides the main user, the phone has:',
     hiddenLead:
       'The phone does not say which one it is. On Realme, Oppo, OnePlus and Xiaomi it is usually "Clone apps" or "Second space", which create a hidden user. We can look for it and remove it.',
-    warning: 'Everything inside them is deleted, for example a cloned WhatsApp. Nothing in the main user is touched.',
+    warning: 'Deleting a profile permanently removes its files, apps and data. The installer does not create a backup.',
+    confirmRemoval: 'I understand that I will lose this data and want to delete the extra profiles.',
     remove: 'Delete these users',
-    removeHidden: 'Find and remove the hidden user',
+    removeHidden: 'Find and delete the hidden profile and its data',
     named: (label: string, name: string) => `${label} ("${name}")`,
     removing: 'Removing users from the phone',
     removed: (count: number) => (count === 1 ? '1 user was removed.' : `${count.toString()} users were removed.`),
     hiddenNotFound:
       'No hidden user was found. Try the steps under "What you can try" and tell us on GitHub with the technical details.',
-    remaining: (names: string) => `The phone did not let us remove: ${names}. Remove them in Settings or factory reset the phone.`,
+    remaining: (names: string) => `These users remain: ${names}. You can choose simple mode.`,
     types: {
       CLONE: 'Cloned apps',
       MANAGED: 'Work profile',
@@ -488,7 +495,7 @@ export const en: Dictionary = {
     ownerNotConfirmed:
       'The install finished, but it could not be confirmed that AbueloOS owns the phone. Repeat the install before handing it over.',
     homeNotConfirmed:
-      'Android does not have AbueloOS as the home screen yet. AbueloOS sets itself on start-up. If it does not appear, press the home button of the phone.',
+      'We could not confirm the home screen. Press Home. If Android asks, select AbueloOS and choose “Always” to make it your default home screen.',
     warnStepsIntro: 'These steps finished with a warning. They do not stop the phone from being used:',
     repeat: 'Repeat the install',
     beforeTitle: 'Before handing it over',
@@ -502,7 +509,7 @@ export const en: Dictionary = {
     undoTitle: 'How to undo it',
     undoItems: [
       'Without erasing the phone: open the FAMILIA screen, tap "Quitar la protección (liberar Device Owner)", type LIBERAR and tap "Quitar la protección". After that you can uninstall AbueloOS like any app.',
-      'If that does not work: factory reset the phone from recovery mode, because AbueloOS blocks doing it from Settings. Everything is erased again. To learn how to get in, search for "recovery mode" and the name of your model.',
+      'If the phone cannot be released, keep your data and ask for help before making further changes.',
     ],
     familyTitle: 'The family app',
     familyBody:
@@ -528,6 +535,7 @@ export const en: Dictionary = {
     model: 'Model',
     android: 'Android',
     apiLevel: 'API',
+    afterRestart: 'Does AbueloOS open after restarting? (yes, no or untested)',
     ownerConfirmed: 'Device owner confirmed',
     homeConfirmed: 'Home screen confirmed',
     yes: 'yes',

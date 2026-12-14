@@ -153,7 +153,15 @@ export interface StepEvent {
   readonly logLine?: string
 }
 
+/** Preserve installs only the app. Provision additionally takes device ownership and configures Android. */
+export type InstallMode = 'preserve' | 'provision'
+
+export function stepsForMode(mode: InstallMode): readonly StepId[] {
+  return mode === 'preserve' ? ['download_apk', 'install_apk', 'verify'] : STEP_ORDER
+}
+
 export interface InstallReport {
+  readonly mode?: InstallMode
   readonly ok: boolean
   /** Final status per step. A 'warn' step did not stop the install (best-effort, same as the script's `|| true`). */
   readonly steps: Readonly<Record<StepId, StepStatus>>

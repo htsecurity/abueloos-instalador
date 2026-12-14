@@ -6,30 +6,44 @@ Una página web que instala [AbueloOS](https://github.com/htsecurity/movil-abuel
 móvil al ordenador con un cable, pulsas **Instalar** y esperas. No hace falta instalar nada en el ordenador, ni
 compilar, ni usar la terminal.
 
-> **Versión de prueba.** La instalación completa está probada en emuladores de Android 14 y Android 17, no en móviles
-> de verdad. En el tuyo puede fallar; si falla, la página te dice qué probar. Si lo pruebas, cuéntanos cómo te ha ido
-> en una [incidencia de AbueloOS](https://github.com/htsecurity/movil-abuelos/issues/new/choose), funcione o no.
+> **AbueloOS 3.4 · Edición abierta.** Para actualizar, selecciona **Actualizar y conservar mis datos**.
+> El instalador comprueba el APK antes de enviarlo. Si cambia la firma o la versión es inferior, no desinstales la aplicación.
+> Esta versión se ha probado en emuladores. Antes de empezar, haz una copia de lo importante.
 
-*English:* a web page that installs AbueloOS on an Android phone over USB from Chrome or Edge. Test version: verified
-end to end on Android 14 and 17 emulators, not yet on physical phones.
+[Descargar los APK de AbueloOS 3.4 y Familia 2.2](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0) · [Practicar sin conectar un teléfono](https://htsecurity.github.io/abueloos-instalador/?demo=update)
+
+*English.* Use Chrome or Edge on a computer to install or update AbueloOS 3.4 via USB.
+Keep the default option to preserve data. Full protection is optional. Back up important files first.
+The installer was tested on emulators. Physical USB compatibility depends on the device.
 
 ## Qué necesitas
 
 - Un ordenador con **Chrome o Edge** (Windows, Mac, Linux o ChromeOS). No funciona en Safari, Firefox ni iPhone.
 - Un **cable USB que pase datos** (algunos solo cargan).
-- Un móvil **Android 9 o superior**, **restablecido de fábrica** y **sin cuenta de Google**.
+- Un móvil **Android 9 o superior**. Puedes mantener tus cuentas, aplicaciones y perfiles.
 - La **depuración por USB** activada en el móvil. La página explica cómo, marca por marca.
 
-**Se borra todo lo del móvil** al restablecerlo. Guarda antes las fotos y los contactos.
+**No necesitas formatear el móvil.** Haz antes una copia de lo importante. El instalador no realiza copias de seguridad.
+
+La opción predeterminada **Conservar mis datos** instala o actualiza solo AbueloOS en el usuario actual.
+Android conserva los datos de la app al actualizar. Si la firma no coincide o la versión es inferior, el
+instalador se detiene sin desinstalar. Si AbueloOS ya administra el móvil, comprueba que siga haciéndolo.
+
+Con cuentas o varios perfiles se puede usar el **modo sencillo**. Abre AbueloOS desde la lista de aplicaciones
+y revisa los permisos. Puedes elegirlo como aplicación de inicio en los ajustes de Android. Se puede salir
+de la aplicación y algunas funciones de administración solo están disponibles con protección completa.
+
+La **protección completa** se elige aparte y cambia ajustes del móvil. Android exige un solo usuario,
+ninguna cuenta y que el equipo no tenga otro administrador. Si quieres conservar tus perfiles, elige
+el modo sencillo y evita los controles de eliminación de usuarios de la configuración avanzada.
 
 ## Qué hace
 
 1. Te guía para preparar el móvil.
 2. Se conecta al móvil por USB (Chrome te pide elegirlo) y el móvil te pregunta si das permiso.
-3. Comprueba que se puede instalar: versión de Android, sin cuentas, sin otro «dueño», un solo usuario. Si algo no
-   cuadra, no sigue y te dice cómo arreglarlo.
-4. Te enseña marca, modelo y número de serie para que confirmes que es ese móvil.
-5. Descarga AbueloOS, comprueba su huella, lo instala, lo hace dueño del móvil y aplica los ajustes de AbueloOS.
+3. Comprueba el Android y la administración del móvil. Las cuentas y perfiles solo limitan la protección completa.
+4. Te enseña marca, modelo y el final del número de serie para que confirmes que es ese móvil.
+5. Comprueba la huella del APK y lo instala según tu elección. Solo configura Android si eliges la protección completa.
 6. Vuelve a leer el móvil para confirmar que todo ha quedado bien.
 
 No instala WhatsApp ni conecta la app de la familia: eso se hace después, desde el propio móvil.
@@ -41,17 +55,16 @@ de terceros: su política de contenido solo permite cargar cosas de su propia di
 
 ## De dónde sale el APK
 
-`public/apk/abueloos.apk` es AbueloOS **v0.2.0**, compilado desde la etiqueta
-[`v0.2.0`](https://github.com/htsecurity/movil-abuelos/tree/v0.2.0) (commit `6cfaa45`) con `android/build.sh` y
+`public/apk/abueloos.apk` es AbueloOS **3.4**, compilado desde la etiqueta
+[`v3.4.0`](https://github.com/htsecurity/movil-abuelos/tree/v3.4.0) (commit `6267447`) con `android/build.sh` y
 firmado con la clave oficial de AbueloOS.
 
 | Dato | Valor |
 |---|---|
-| SHA-256 del APK | `70c3fe2f870d4514063e798f4661f4a85502fe316682fe09e2ca7856a4f6c283` |
+| SHA-256 del APK | `bc81e36d33586d54320d4e8a591bfbfaab4dd75225ffb98912253689fdb96bfc` |
 | SHA-256 del certificado de firma | `2e80802d95ea45b9985ecc2b4ab9c3b2186add6a564c912c14cda26e77a5401e` |
 
-Para comprobarlo: `shasum -a 256 abueloos.apk` y `apksigner verify --print-certs abueloos.apk`. La página comprueba
-la huella del APK antes de enviarlo al móvil, y solo instala si la ficha `abueloos.apk.json` lleva el certificado
+Para comprobarlo: `shasum -a 256 abueloos.apk` y `apksigner verify --print-certs abueloos.apk`. La página comprueba el tamaño y la huella contra los valores fijados en el código. Solo instala si la ficha `abueloos.apk.json` lleva el certificado
 oficial. Qué app se instala y cuál se hace dueña del móvil está fijado en el código (`org.abueloos.os`), no en la ficha.
 
 Un móvil instalado desde aquí solo acepta actualizaciones firmadas con esa misma clave. Si antes instalaste AbueloOS

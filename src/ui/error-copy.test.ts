@@ -16,10 +16,11 @@ const ACCOUNTS = /cuenta|account/i
 const text = (copy: { body: string; tips: readonly string[] }): string => [copy.body, ...copy.tips].join('\n')
 
 describe.each(DICTIONARIES)('device owner failure copy (%s)', (_language, t) => {
-  test('accounts on the phone: says so and keeps the factory reset as the last resort', () => {
+  test('accounts on the phone: offers the simple app without erasing the phone', () => {
     const copy = errorCopyFor(t, { code: 'device_owner_failed', reason: 'has_accounts' })
     expect(text(copy)).toMatch(ACCOUNTS)
-    expect(copy.tips.at(-1)).toMatch(FACTORY_RESET)
+    expect(text(copy)).not.toMatch(FACTORY_RESET)
+    expect(text(copy)).toMatch(/mantener tus cuentas|keep your accounts/)
   })
 
   test.each<DeviceOwnerFailureReason>(['other', 'unknown_admin', 'shell_restricted', 'account_check_not_ready'])(
@@ -90,5 +91,19 @@ describe('retrying the install', () => {
     expect(canRetryInstall('usb_access_denied')).toBe(false)
     expect(canRetryInstall('apk_incompatible_existing')).toBe(false)
     expect(canRetryInstall('apk_unofficial_build')).toBe(false)
+  })
+})
+
+describe.each(DICTIONARIES)('web installer recovery (%s)', (_language, t) => {
+  test('preserves the app when the signature or version is incompatible', () => {
+    const message = text(t.errors.apk_incompatible_existing)
+    expect(message).toMatch(/firma|signature/i)
+    expect(message).toMatch(/no la desinstales|do not uninstall/i)
+    expect(message).not.toMatch(/ordenador|computer/i)
+  })
+
+  test('explains how to reload the official page', () => {
+    expect(text(t.errors.apk_checksum_mismatch)).toMatch(/recarga la página|reload the page/i)
+    expect(t.connect.waitingBody).toMatch(/sin marcar|unchecked/i)
   })
 })

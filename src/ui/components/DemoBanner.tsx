@@ -11,16 +11,17 @@ export function DemoBanner({ kind = 'demo' }: DemoBannerProps) {
   const { t } = useI18n()
   const copy = kind === 'emulator' ? t.emulator : t.demo
   // The demo banner stays on screen while the page scrolls: it is the one thing that tells a simulation from an install.
-  const position = kind === 'demo' ? 'sticky top-0 z-10' : ''
+  const position = kind === 'demo' ? 'demo-banner sticky compact:static top-0 z-10' : ''
   return (
     <div
       role="note"
-      className={`flex flex-wrap items-center gap-x-6 gap-y-1 border-b-2 border-ink bg-signal px-5 py-3 text-ink sm:px-10 lg:px-16 ${position}`}
+      className={`flex flex-wrap items-center gap-x-6 gap-y-1 border-b-2 border-ink bg-signal px-5 py-2 text-ink sm:px-10 sm:py-3 wide:px-16 ${position}`}
     >
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <Icon name="info" className="mt-0.5 size-6" />
         <p className="text-base leading-snug">
-          <strong className="font-extrabold">{copy.banner}.</strong> {copy.detail}
+          <strong className="font-extrabold">{copy.banner}.</strong>{' '}
+          <span className={kind === 'demo' ? 'sr-only sm:not-sr-only' : undefined}>{copy.detail}</span>
         </p>
       </div>
       {kind === 'demo' && (

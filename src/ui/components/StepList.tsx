@@ -1,10 +1,11 @@
-import { STEP_ORDER } from '../../core/types'
-import type { StepId, StepStatus } from '../../core/types'
+import { stepsForMode } from '../../core/types'
+import type { InstallMode, StepId, StepStatus } from '../../core/types'
 import { useI18n } from '../../i18n/context'
 import { Icon, Spinner } from './Icon'
 import { ProgressBar } from './ProgressBar'
 
 interface StepListProps {
+  readonly mode: InstallMode
   readonly steps: Readonly<Record<StepId, StepStatus>>
   readonly progress: Readonly<Partial<Record<StepId, number>>>
 }
@@ -47,26 +48,26 @@ function StatusIcon({ status }: StatusIconProps) {
   return <Icon name="circle" className="size-7 text-line-strong" />
 }
 
-/** The ten install steps as a live list, in the order the phone goes through them. */
-export function StepList({ steps, progress }: StepListProps) {
+/** Only show the steps used by the selected mode. */
+export function StepList({ steps, progress, mode }: StepListProps) {
   const { t } = useI18n()
   return (
     <ol aria-label={t.install.listLabel} className="space-y-1">
-      {STEP_ORDER.map((stepId) => {
+      {stepsForMode(mode).map((stepId) => {
         const status = steps[stepId]
         const stepProgress = progress[stepId]
         const name = t.install.steps[stepId]
         return (
           <li key={stepId} className={`px-3 py-2.5 sm:px-4 ${ROW[status]}`}>
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 compact:flex compact:flex-col compact:items-start regular:flex regular:gap-3 sm:gap-4">
               <StatusIcon status={status} />
               <span className="min-w-0 flex-1 text-lg leading-snug">{name}</span>
-              <span className={`shrink-0 text-base ${status === 'pending' ? 'sr-only' : ''}`}>
+              <span className={`col-start-2 shrink-0 text-base compact:max-w-full ${status === 'pending' ? 'sr-only' : ''}`}>
                 {t.install.stepStatus[status]}
               </span>
             </div>
             {status === 'running' && stepProgress !== undefined && (
-              <div className="mt-3 pl-10 sm:pl-11">
+              <div className="mt-3 pl-10 compact:pl-0 sm:pl-11">
                 <ProgressBar value={stepProgress} label={name} />
               </div>
             )}

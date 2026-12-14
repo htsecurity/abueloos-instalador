@@ -2,6 +2,17 @@
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 
+/* Size the wizard in units of its own type. Browser text enlargement can leave
+   media breakpoints unchanged even when there is no room for the sidebar. */
+@custom-variant wide (@container wizard (min-width: 55rem));
+@custom-variant regular (@container wizard (min-width: 21rem));
+@custom-variant split (@container wizard (min-width: 34rem));
+@custom-variant compact (@container wizard (width < 16rem));
+
+#root {
+  container: wizard / inline-size;
+}
+
 /*
  * htsecurity "signal and ink" tokens. The default Tailwind palette is removed on purpose:
  * components can only use the colors named here.
@@ -80,8 +91,28 @@
     outline-color: var(--color-signal);
   }
 
-  [tabindex='-1']:focus-visible {
-    outline: none;
+  /* Allow long device labels and translated text to reflow at high zoom. */
+  main, header, footer, [role='note'] {
+    overflow-wrap: anywhere;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    scroll-margin-top: 1rem;
+  }
+
+  /* Keep keyboard focus clear of the sticky simulation notice. */
+  html:has(.demo-banner) {
+    scroll-padding-top: min(9rem, 42vh);
+  }
+
+  @media (forced-colors: active) {
+    input[type='checkbox'] {
+      appearance: auto;
+    }
+    input[type='checkbox'] + .pointer-events-none {
+      display: none;
+    }
   }
 
   button,

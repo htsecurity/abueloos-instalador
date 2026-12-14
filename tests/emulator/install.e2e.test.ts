@@ -69,7 +69,7 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
       await adbCli('shell', 'pm', 'create-user', 'test')
       const recorded = recordSession(session)
       const info = await inspectDevice(recorded.session)
-      const report = await runInstall(recorded.session, bytes, manifest, () => undefined)
+      const report = await runInstall(recorded.session, bytes, manifest, () => undefined, { mode: 'provision' })
 
       expect(info.userCount).toBe(2)
       expect(preflight(info, manifest)).toContainEqual({ code: 'extra_users', severity: 'block', value: '2' })
@@ -97,7 +97,7 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
 
       const events: StepEvent[] = []
       const recorded = recordSession(session)
-      const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event))
+      const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event), { mode: 'provision' })
       await saveLog('emulator-install-fresh', events)
 
       expect(report.error).toBeUndefined()
@@ -133,7 +133,7 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
 
       const events: StepEvent[] = []
       const recorded = recordSession(session)
-      const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event))
+      const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event), { mode: 'provision' })
       await saveLog('emulator-install-again', events)
 
       expect(report.error).toBeUndefined()
@@ -163,7 +163,7 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
         const { manifest, bytes } = await loadRealApk()
         const events: StepEvent[] = []
         const recorded = recordSession(session)
-        const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event))
+        const report = await runInstall(recorded.session, bytes, manifest, (event) => events.push(event), { mode: 'provision' })
         await saveLog('emulator-install-bridge', events)
         expect(report.error).toBeUndefined()
         expect(report.ok).toBe(true)
@@ -213,7 +213,7 @@ describe.skipIf(!ENABLED)('install on emulator-5580', () => {
       expect((await adbCli('shell', 'pm', 'list', 'users')).match(/UserInfo\{/g)).toHaveLength(1)
 
       const events: StepEvent[] = []
-      const report = await runInstall(session, bytes, manifest, (event) => events.push(event))
+      const report = await runInstall(session, bytes, manifest, (event) => events.push(event), { mode: 'provision' })
       await saveLog('emulator-install-after-user-cleanup', events)
       expect(report.error).toBeUndefined()
       expect(report.ok).toBe(true)

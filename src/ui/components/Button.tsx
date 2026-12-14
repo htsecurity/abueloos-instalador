@@ -7,7 +7,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly children: ReactNode
 }
 
-const BASE = 'inline-flex w-full items-center justify-center gap-3 text-center text-lg leading-tight sm:w-auto'
+const BASE = 'inline-flex max-w-full w-full compact:flex-col compact:px-2 items-center justify-center gap-3 text-center text-lg leading-tight sm:w-auto'
 const SOLID = 'min-h-14 rounded-xl border-2 px-7 py-3 font-bold'
 
 /* The primary action is a physical key: signal fill, ink edge, and it sinks when pressed. */

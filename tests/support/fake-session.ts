@@ -40,7 +40,7 @@ export function freshPhoneReplies(): Record<string, Reply> {
     'dumpsys battery': ok(fixture('dumpsys-battery.txt')),
     'dumpsys device_policy': () =>
       ok(fixture(owner ? 'dumpsys-device-policy.provisioned.txt' : 'dumpsys-device-policy.fresh.txt')),
-    [`pm path ${PACKAGE}`]: () => (installed ? ok('package:/data/app/base.apk\n') : { exitCode: 1 }),
+    [`pm path --user current ${PACKAGE}`]: () => (installed ? ok('package:/data/app/base.apk\n') : { exitCode: 1 }),
     [`dpm set-device-owner ${ADMIN}`]: () => {
       owner = true
       return ok(fixture('dpm-set-device-owner.success.txt'))

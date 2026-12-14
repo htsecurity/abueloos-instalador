@@ -1,4 +1,5 @@
-import { STEP_ORDER } from '../core/types'
+import { OFFICIAL_APK } from '../core/official-build'
+import { stepsForMode } from '../core/types'
 import type { DeviceInfo, InstallReport, StepId, StepStatus } from '../core/types'
 import type { Dictionary } from '../i18n/es'
 import { LINKS } from './links'
@@ -34,12 +35,15 @@ export function buildCompatReport({ device, report, steps, t }: CompatReportInpu
   const lines = [
     `${copy.manufacturer}: ${device.manufacturer}`,
     `${copy.model}: ${device.model}`,
+    `AbueloOS ${OFFICIAL_APK.versionName} (APK ${OFFICIAL_APK.versionCode})`,
     `${copy.android}: ${device.androidRelease} (${copy.apiLevel} ${device.sdk})`,
     `${copy.ownerConfirmed}: ${yesNo(report.deviceOwnerConfirmed)}`,
     `${copy.homeConfirmed}: ${yesNo(report.homeRoleConfirmed)}`,
     '',
     `${copy.stepsHeading}:`,
-    ...STEP_ORDER.map((stepId) => `- ${t.install.steps[stepId]}: ${t.install.stepStatus[steps[stepId]]}`),
+    ...stepsForMode(report.mode ?? 'provision').map((stepId) => `- ${t.install.steps[stepId]}: ${t.install.stepStatus[steps[stepId]]}`),
+    '',
+    copy.afterRestart,
     '',
     copy.footer,
   ]

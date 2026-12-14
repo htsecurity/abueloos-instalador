@@ -14,7 +14,7 @@ export function ScreenHeading({ title, lead }: ScreenHeadingProps) {
       <h1
         id={SCREEN_HEADING_ID}
         tabIndex={-1}
-        className="text-[clamp(2.1rem,1.35rem+3.4vw,3.4rem)] leading-[1.04] font-extrabold tracking-[-0.02em] text-balance outline-none"
+        className="text-[clamp(2.1rem,1.35rem+3.4vw,3.4rem)] leading-[1.04] font-extrabold tracking-[-0.02em] text-balance"
       >
         {title}
       </h1>

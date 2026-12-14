@@ -1,4 +1,4 @@
-import type { ApkManifest, DeviceInfo, PreflightIssue } from './types'
+import type { ApkManifest, DeviceInfo, InstallMode, PreflightIssue } from './types'
 
 export const MIN_SDK = 28
 export const LOW_BATTERY_PERCENT = 20
@@ -45,4 +45,11 @@ export function preflight(info: DeviceInfo, manifest: Pick<ApkManifest, 'package
 
 export function blockingIssues(issues: readonly PreflightIssue[]): PreflightIssue[] {
   return issues.filter((issue) => issue.severity === 'block')
+}
+
+/** Accounts and extra users only restrict provisioning. Never ignore an unrelated device owner. */
+export function issuesForMode(issues: readonly PreflightIssue[], mode: InstallMode): readonly PreflightIssue[] {
+  return mode === 'preserve'
+    ? issues.filter(({ code }) => code !== 'has_accounts' && code !== 'extra_users')
+    : issues
 }

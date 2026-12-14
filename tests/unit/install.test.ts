@@ -27,6 +27,7 @@ async function install(options: FakePhoneOptions = {}, apk: Uint8Array = APK) {
   const events: StepEvent[] = []
   const sleeps: number[] = []
   const report = await runInstall(phone.session, apk, MANIFEST, (event) => events.push(event), {
+    mode: 'provision',
     sleep: (ms) => {
       sleeps.push(ms)
       return Promise.resolve()
@@ -45,6 +46,98 @@ function transitions(events: readonly StepEvent[]): Partial<Record<StepId, StepS
   }
   return result
 }
+
+describe('install or update without changing the phone setup', () => {
+  const accounts = { stdout: fixture('dumpsys-account.with-accounts.synthetic.txt') }
+  const profiles = { stdout: fixture('pm-list-users.two-users.txt') }
+  const owner = fixture('dumpsys-device-policy.provisioned.txt')
+  const path = 'pm path --user current org.abueloos.os'
+
+  test('preserves accounts, other users and settings by default, even on a fresh install', async () => {
+    const phone = fakePhone({ replies: { 'dumpsys account': accounts, 'pm list users': profiles } })
+    const events: StepEvent[] = []
+    const result = await runInstall(phone.session, APK, MANIFEST, event => events.push(event))
+    expect(result).toMatchObject({ ok: true, mode: 'preserve', deviceOwnerConfirmed: false, homeRoleConfirmed: false })
+    expect(result.device.abueloosInstalled).toBe(true)
+    expect(phone.installedApks).toHaveLength(1)
+    expect(Object.keys(transitions(events))).toEqual(['download_apk', 'install_apk', 'verify'])
+    expect(phone.commands.every(command => /^(getprop |dumpsys |pm (list users|path )|cmd role get-role-holders )/.test(command))).toBe(true)
+  })
+
+  test('Android 10 verifies packages and HOME without pm path --user current or role queries', async () => {
+    const phone = fakePhone({ replies: {
+      'getprop ro.build.version.sdk': { stdout: '29' },
+      'am get-current-user': { stdout: '0\n' },
+      [path]: { exitCode: 1 },
+      'pm path --user 0 org.abueloos.os': { stdout: 'package:/data/app/base.apk' },
+      [HOME_HOLDERS]: { stdout: 'Unknown command: get-role-holders' },
+      'cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME':
+        { stdout: 'priority=0 isDefault=true\norg.abueloos.os/.HomeActivity\n' },
+    } })
+    const result = await runInstall(phone.session, APK, MANIFEST, () => undefined)
+    expect(result).toMatchObject({ ok: true, mode: 'preserve', homeRoleConfirmed: true })
+  })
+
+  test.each(['10', '0; id', ''])('never assumes the main profile for active user %s', async user => {
+    const phone = fakePhone({ replies: {
+      'getprop ro.build.version.sdk': { stdout: '29' },
+      'am get-current-user': { stdout: user },
+      [path]: { exitCode: 1 },
+      'pm path --user 10 org.abueloos.os': { stdout: 'package:/data/app/base.apk' },
+    } })
+    const info = await inspectDevice(phone.session)
+    expect(info.abueloosInstalled).toBe(user === '10')
+    expect(phone.commands.join('\n')).not.toMatch(/--user 0 |; id/)
+  })
+
+  test('a managed phone gets only the update without provisioning again', async () => {
+    const phone = fakePhone({ replies: {
+      'dumpsys account': accounts, 'dumpsys device_policy': { stdout: owner },
+      [path]: { stdout: 'package:/data/app/base.apk' },
+      [HOME_HOLDERS]: { stdout: fixture('role-home.provisioned.txt') },
+    } })
+    const result = await runInstall(phone.session, APK, MANIFEST, () => undefined, { mode: 'preserve' })
+    expect(result).toMatchObject({ ok: true, deviceOwnerConfirmed: true, homeRoleConfirmed: true })
+    expect(phone.commands.join('\n')).not.toMatch(/set-device-owner|add-role-holder|settings put|appops set|am start|pm clear|remove-user/)
+  })
+
+  test.each(['UPDATE_INCOMPATIBLE', 'VERSION_DOWNGRADE'])('never uninstalls after %s', async reason => {
+    const phone = fakePhone({ installError: new Error('INSTALL_FAILED_' + reason) })
+    const result = await runInstall(phone.session, APK, MANIFEST, () => undefined)
+    expect(result.error?.code).toBe('apk_incompatible_existing')
+    expect(phone.commands.join('\n')).not.toMatch(/uninstall|pm clear|remove-user|set-device-owner/)
+  })
+
+  test('an unrelated owner, old Android and bad download still block the install', async () => {
+    const cases: FakePhoneOptions[] = [
+      { replies: { 'dumpsys device_policy': { stdout: owner.replaceAll(MANIFEST.package, 'com.other.mdm') } } },
+      { replies: { 'getprop ro.build.version.sdk': { stdout: '27' } } },
+    ]
+    for (const options of cases) {
+      const phone = fakePhone(options)
+      const result = await runInstall(phone.session, APK, MANIFEST, () => undefined)
+      expect(result.error?.code).toBe('preflight_blocked')
+      expect(phone.installedApks).toHaveLength(0)
+    }
+    const phone = fakePhone()
+    const blocked = await runInstall(phone.session, APK.slice(1), MANIFEST, () => undefined)
+    expect(blocked.error?.code).toBe('apk_checksum_mismatch')
+    expect(phone.installedApks).toHaveLength(0)
+  })
+
+  test('does not claim success if the package is missing or ownership changes', async () => {
+    const cases: FakePhoneOptions[] = [
+      { replies: { [path]: { exitCode: 1 } } },
+      { replies: { 'dumpsys device_policy': (_, n) => ({ stdout: n === 1 ? owner : '' }) } },
+    ]
+    for (const options of cases) {
+      const phone = fakePhone(options)
+      const result = await runInstall(phone.session, APK, MANIFEST, () => undefined)
+      expect(result.ok).toBe(false)
+      expect(result.steps.verify).toBe('failed')
+    }
+  })
+})
 
 describe('runInstall on a clean phone', () => {
   test('runs the steps of provision_phone.sh in order and reports success', async () => {

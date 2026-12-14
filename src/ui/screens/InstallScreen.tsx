@@ -66,7 +66,7 @@ export function InstallScreen({ state, onRetry, onReconnect, onRemoveExtraUsers 
           </div>
           {canRetry && <p className="max-w-[60ch] text-base text-ink-soft">{copy.retryNote}</p>}
         </div>
-        <StepList steps={state.steps} progress={state.progress} />
+        <StepList mode={state.mode} steps={state.steps} progress={state.progress} />
         <ReportProblem logLines={state.logLines} />
       </div>
     )
@@ -78,7 +78,7 @@ export function InstallScreen({ state, onRetry, onReconnect, onRemoveExtraUsers 
       <Callout tone="warn" title={copy.keepCable}>
         <p>{copy.watchPhone}</p>
       </Callout>
-      <StepList steps={state.steps} progress={state.progress} />
+      <StepList mode={state.mode} steps={state.steps} progress={state.progress} />
       <p role="status" className="sr-only">
         {runningStep === undefined ? '' : copy.steps[runningStep]}
       </p>

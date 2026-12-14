@@ -20,13 +20,13 @@ export function StartScreen({ browserSupported, onStart }: StartScreenProps) {
   return (
     <div className="space-y-10">
       <div className="space-y-5">
-        <p className="inline-block rounded-md border-2 border-ink px-2.5 py-0.5 text-base font-bold">{copy.tag}</p>
+        <p className="inline-block max-w-full wrap-anywhere rounded-md border-2 border-ink px-2.5 py-0.5 text-base font-bold">{copy.tag}</p>
         <ScreenHeading title={copy.title} lead={copy.lead} />
         <p className="max-w-[60ch] text-base text-ink-soft">{copy.trialNote}</p>
       </div>
 
-      <Callout tone="danger" title={copy.warningTitle}>
-        <ul className="list-disc space-y-2 pl-5 marker:text-danger">
+      <Callout tone="ok" title={copy.warningTitle}>
+        <ul className="list-disc space-y-2 pl-5 marker:text-ok">
           {copy.warningItems.map((item) => (
             <li key={item}>{item}</li>
           ))}

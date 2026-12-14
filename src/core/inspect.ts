@@ -1,7 +1,7 @@
 import { MAIN_USER_ID, packagePathCommand, READ_COMMANDS } from './commands'
 import { ABUELOOS_PACKAGE } from './manifest'
-import { mergeUsers, parseAccountCount, parseBatteryPercent, parseDeviceOwner, parseUsers, USER_COUNT_UNKNOWN } from './parsers'
-import type { AndroidUser, DeviceInfo, DeviceSession } from './types'
+import { isRoleHolder, mergeUsers, parseAccountCount, parseBatteryPercent, parseDeviceOwner, parseUsers, USER_COUNT_UNKNOWN } from './parsers'
+import type { AndroidUser, DeviceInfo, DeviceSession, ShellResult } from './types'
 
 const SDK_UNKNOWN = 0
 
@@ -41,7 +41,16 @@ export async function inspectDevice(session: DeviceSession, packageName: string 
   const devicePolicy = await session.shell(READ_COMMANDS.devicePolicy)
   const users = await listUsers(session)
   const battery = await session.shell(READ_COMMANDS.battery)
-  const installed = await session.shell(packagePath)
+  let installed = await session.shell(packagePath)
+  // Older package managers return an empty result for --user current even after a successful install.
+  // Read the active user explicitly. Never guess user 0 when a secondary profile is active.
+  if (sdk <= 30 && !/^package:/m.test(installed.stdout)) {
+    const current = await session.shell(READ_COMMANDS.currentUser)
+    const id = current.stdout.trim()
+    if (current.exitCode === 0 && /^\d{1,9}$/.test(id)) {
+      installed = await session.shell(packagePathCommand(packageName, Number(id)))
+    }
+  }
 
   return {
     serial: session.serial,
@@ -56,4 +65,15 @@ export async function inspectDevice(session: DeviceSession, packageName: string 
     batteryPercent: parseBatteryPercent(battery.stdout),
     abueloosInstalled: /^package:/m.test(installed.stdout),
   }
+}
+
+/** Android 10 can resolve the HOME intent even when cmd role cannot list its holders. */
+export async function confirmsHome(session: DeviceSession, holders: ShellResult, pkg: string): Promise<boolean> {
+  if (isRoleHolder(holders.stdout, pkg)) return true
+  if (holders.exitCode === 0 && !/unknown command|not found|can't find service/i.test(holders.stdout + holders.stderr)) {
+    return false
+  }
+  const resolved = await session.shell(READ_COMMANDS.resolveHome)
+  const component = resolved.stdout.trim().split(/\r?\n/).at(-1)
+  return resolved.exitCode === 0 && component?.split('/')[0] === pkg && component.includes('/')
 }

@@ -50,6 +50,7 @@ function atCheck(issues: WizardState['issues'] = []): WizardState {
     { type: 'authorization_requested' },
     { type: 'device_reading' },
     { type: 'device_ready', device: DEVICE, issues },
+    { type: 'mode_selected', mode: 'provision' },
   )
 }
 
@@ -62,14 +63,14 @@ describe('prepare', () => {
     const state = reduce(
       createInitialState(),
       { type: 'started' },
-      { type: 'prepare_step_toggled', stepId: 'factory_reset' },
+      { type: 'prepare_step_toggled', stepId: 'build_number' },
       { type: 'prepare_completed' },
     )
     expect(state.screen).toBe('prepare')
     expect(allPrepareStepsTicked(state)).toBe(false)
   })
 
-  test('continues to connect once the five steps are ticked', () => {
+  test('continues to connect once the three steps are ticked', () => {
     expect(atPrepareDone().screen).toBe('connect')
   })
 
@@ -118,6 +119,20 @@ describe('connect', () => {
 })
 
 describe('check', () => {
+  test('new connections default to keeping data and require fresh consent after switching modes', () => {
+    const issues = [{ code: 'extra_users', severity: 'block', value: '2' }] as const
+    const ready = reduce(atPrepareDone(), { type: 'connect_started' }, { type: 'device_ready', device: DEVICE, issues })
+    expect(ready.mode).toBe('preserve')
+    expect(canRemoveExtraUsers(ready)).toBe(false)
+    const approved = wizardReducer(ready, { type: 'ownership_confirmation_changed', confirmed: true })
+    expect(canStartInstall(approved)).toBe(true)
+    const protectedMode = wizardReducer(approved, { type: 'mode_selected', mode: 'provision' })
+    expect(protectedMode.ownershipConfirmed).toBe(false)
+    expect(canStartInstall(protectedMode)).toBe(false)
+    const back = wizardReducer(protectedMode, { type: 'mode_selected', mode: 'preserve' })
+    expect(canStartInstall(back)).toBe(false)
+    expect(canRemoveExtraUsers(back)).toBe(false)
+  })
   test('needs the explicit confirmation before installing', () => {
     const unconfirmed = atCheck()
     expect(canStartInstall(unconfirmed)).toBe(false)

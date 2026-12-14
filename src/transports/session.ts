@@ -39,8 +39,9 @@ export interface AdbSessionOptions {
   readonly installStream?: InstallStream
 }
 
+// The library omits numeric zero when serializing options. "current" keeps --user explicit.
 const packageManagerInstall: InstallStream = (adb, totalBytes, stream) =>
-  new PackageManager(adb).installStream(totalBytes, stream)
+  new PackageManager(adb).installStream(totalBytes, stream, { user: 'current', skipExisting: false })
 
 /** One phone behind an Adb instance, whatever the transport (WebUSB, WebSocket bridge, TCP). */
 export class AdbDeviceSession implements DeviceSession {

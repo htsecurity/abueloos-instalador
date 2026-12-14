@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { AndroidUser, UserCleanupResult } from '../../core/types'
 import type { Dictionary } from '../../i18n/es'
 import { useI18n } from '../../i18n/context'
@@ -62,9 +63,10 @@ export function ExtraUsersPanel({ users, result, busy, disabled = false, onRemov
   const { t } = useI18n()
   const copy = t.extraUsers
   const hidden = users.length === 0
+  const [confirmed, setConfirmed] = useState(false)
 
   return (
-    <section aria-labelledby="extra-users-title" className="space-y-4 rounded-2xl border-2 border-ink bg-white px-5 py-5 sm:px-6">
+    <section aria-labelledby="extra-users-title" className="space-y-4 rounded-2xl border-2 border-danger bg-white px-5 py-5 sm:px-6">
       <h2 id="extra-users-title" className="text-2xl font-bold">
         {copy.title}
       </h2>
@@ -80,13 +82,18 @@ export function ExtraUsersPanel({ users, result, busy, disabled = false, onRemov
           </ul>
         </>
       )}
-      <p id="extra-users-warning" className="font-semibold">
+      <p id="extra-users-warning" className="rounded-xl bg-danger-tint p-3 font-semibold text-danger">
         {copy.warning}
       </p>
+      <label className="flex items-start gap-3 font-semibold text-danger">
+        <input type="checkbox" name="confirm-removal" aria-describedby="extra-users-warning" className="mt-1 size-6 shrink-0" disabled={busy || disabled}
+          checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+        {copy.confirmRemoval}
+      </label>
       <Button
         variant="secondary"
-        onClick={onRemove}
-        disabled={busy || disabled}
+        onClick={() => { setConfirmed(false); onRemove() }}
+        disabled={busy || disabled || !confirmed}
         aria-describedby="extra-users-warning"
       >
         {busy && <Spinner />}

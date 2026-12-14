@@ -29,30 +29,9 @@ export interface PrepareStepCopy {
 }
 
 const plugCableHint =
-  'Si pregunta «¿Permitir depuración por USB?», marca «Permitir siempre desde este ordenador» y pulsa «Permitir».'
-const skipAccountHint = 'Busca «Omitir» o «Saltar». Si saltas el wifi, lo normal es que ya no te pida la cuenta.'
+  'Si pregunta «¿Permitir depuración por USB?», pulsa «Permitir» solo si reconoces este ordenador. Puedes dejar «Permitir siempre» sin marcar.'
 
 const prepareSteps: Record<PrepareStepId, PrepareStepCopy> = {
-  factory_reset: {
-    title: 'Restablece el móvil de fábrica',
-    body: 'Se borra todo lo que tenga. Guarda antes las fotos, los contactos y lo que quieras conservar.',
-    hints: {
-      xiaomi: 'Suele estar en Ajustes › Sobre el teléfono › Restablecimiento de fábrica. O busca «restablecer» en Ajustes.',
-      samsung: 'Suele estar en Ajustes › Administración general › Restablecer. O busca «restablecer» en Ajustes.',
-      motorola: 'Suele estar en Ajustes › Sistema › Opciones de recuperación. O busca «restablecer» en Ajustes.',
-      generic: 'Busca «restablecer» en el buscador de Ajustes. Suele estar dentro de Sistema.',
-    },
-  },
-  no_google_account: {
-    title: 'Termina la bienvenida sin añadir una cuenta de Google',
-    body: 'Cuando el móvil te pida una cuenta de Google, salta ese paso. El wifi también puedes saltarlo.',
-    hints: {
-      xiaomi: 'Busca «Omitir» o «Saltar». Si te pide también una cuenta de Xiaomi, sáltala igual.',
-      samsung: 'Busca «Omitir» o «Saltar». Si te pide también una cuenta de Samsung, sáltala igual.',
-      motorola: skipAccountHint,
-      generic: skipAccountHint,
-    },
-  },
   build_number: {
     title: 'Toca 7 veces «Número de compilación»',
     body: 'Así aparece un menú que viene escondido: las «Opciones para desarrolladores».',
@@ -68,7 +47,7 @@ const prepareSteps: Record<PrepareStepId, PrepareStepCopy> = {
     body: 'Es el permiso que deja a un ordenador instalar cosas en el móvil por el cable.',
     hints: {
       xiaomi:
-        'Suele estar en Ajustes › Ajustes adicionales › Opciones de desarrollador. En algunos Xiaomi hay que activar también «Depuración USB (Ajustes de seguridad)» e «Instalar vía USB». Si para activarlos el móvil te pide una tarjeta SIM, internet o una cuenta de Xiaomi, hazlo. Después cierra la sesión de esa cuenta en Ajustes, sin restablecer el móvil, antes de conectar: el instalador necesita que no quede ninguna cuenta. Sin probar en un Xiaomi de verdad.',
+        'En Xiaomi, busca «Instalar vía USB» y «Depuración USB (Ajustes de seguridad)» en Opciones de desarrollador. Puedes conservar tu cuenta en el modo sencillo.',
       samsung:
         'Suele estar en Ajustes › Opciones de desarrollador, al final del todo. Si el interruptor sale en gris o no se deja activar, desactiva antes el «Bloqueador automático» en Ajustes › Seguridad y privacidad (o busca «bloqueador» en Ajustes) y vuelve a intentarlo.',
       motorola: 'Suele estar en Ajustes › Sistema › Opciones para desarrolladores.',
@@ -89,8 +68,6 @@ const prepareSteps: Record<PrepareStepId, PrepareStepCopy> = {
 
 const ownerFailedTitle = 'No se ha podido hacer a AbueloOS dueño del móvil'
 const ownerFailedState = 'La app ya está instalada, pero el móvil todavía no está protegido.'
-const findAccountsHint =
-  'busca «cuentas» en el buscador de Ajustes (suele llamarse «Contraseñas y cuentas», «Cuentas y copia de seguridad» o «Cuentas y sincronización»)'
 const reportWithDetails = 'cuéntalo en GitHub con los «Detalles técnicos» de abajo'
 
 /** Why Android refused to make AbueloOS the device owner. One explanation per cause: the fix is different each time. */
@@ -99,24 +76,21 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     title: ownerFailedTitle,
     body: `El móvil dice que todavía tiene alguna cuenta, y Android solo lo permite en un móvil sin ninguna. ${ownerFailedState}`,
     tips: [
-      `En el móvil, ${findAccountsHint}. Si hay alguna cuenta, quítala y pulsa «Reintentar».`,
-      'Si sigue fallando, restablece el móvil de fábrica, no añadas ninguna cuenta y empieza de nuevo.',
+      'La app ya está instalada. Puedes abrirla sin protección completa y mantener tus cuentas.',
     ],
   },
   extra_users: {
     title: ownerFailedTitle,
     body: `El móvil dice que tiene más de un usuario, y Android solo lo permite con uno. ${ownerFailedState}`,
     tips: [
-      'Pulsa el botón de abajo: busca el usuario escondido y lo quita desde aquí, sin restablecer el móvil.',
-      'Si no funciona, en el móvil busca en Ajustes «clonar», «privado», «segundo espacio» y «usuarios», y quita lo que encuentres (apps clonadas, espacio privado, invitados, perfil de trabajo). Después pulsa «Reintentar».',
-      'Si aun así sigue, restablece el móvil de fábrica y empieza de nuevo sin clonar ninguna app.',
+      'Puedes usar la app en modo sencillo con todos tus perfiles. No borres usuarios si quieres conservar sus datos.',
     ],
   },
   already_has_owner: {
     title: ownerFailedTitle,
     body: 'El móvil dice que ya tiene un dueño. Suele pasar en móviles de empresa o que ya tenían una app de control. La app está instalada, pero AbueloOS no es el dueño.',
     tips: [
-      'Al dueño anterior solo se le quita restableciendo el móvil de fábrica. Después empieza de nuevo sin añadir ninguna cuenta.',
+      'No intentes quitar al administrador para instalar esta aplicación.',
       'Si es un móvil de empresa, pregunta antes a la empresa: puede que no se deje.',
     ],
   },
@@ -130,7 +104,7 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     body: `El móvil no deja hacer este cambio por el cable. Pasa en los Xiaomi, Redmi y POCO cuando falta activar un ajuste. ${ownerFailedState} No hace falta restablecerlo.`,
     tips: [
       'En el móvil, abre las Opciones de desarrollador (suele ser Ajustes › Ajustes adicionales), activa «Depuración USB (Ajustes de seguridad)» y pulsa aquí «Reintentar».',
-      'Si para activarlo el móvil te pide una tarjeta SIM, internet o una cuenta de Xiaomi, hazlo. Después cierra la sesión de esa cuenta en Ajustes, sin restablecer el móvil, y pulsa «Reintentar»: no puede quedar ninguna cuenta.',
+      'En Xiaomi, busca «Instalar vía USB» y «Depuración USB (Ajustes de seguridad)» en Opciones de desarrollador. Puedes conservar tu cuenta en el modo sencillo.',
       `Si tu móvil es de otra marca o esto no funciona, ${reportWithDetails}. No lo hemos probado en un Xiaomi de verdad.`,
     ],
   },
@@ -139,7 +113,7 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
     body: `El móvil sigue contestando que tiene cuentas, pero el instalador ha mirado y no hay ninguna. Suele pasar cuando el móvil se acaba de encender y todavía no ha terminado de arrancar. ${ownerFailedState}`,
     tips: [
       'Espera un minuto con el móvil encendido y pulsa «Reintentar».',
-      `Si después de dos o tres intentos sigue igual, ${reportWithDetails}. No hace falta borrar el móvil otra vez.`,
+      `Si después de dos o tres intentos sigue igual, ${reportWithDetails}. Conserva los datos del móvil.`,
     ],
   },
   other: {
@@ -153,8 +127,7 @@ const deviceOwnerReasons: Record<DeviceOwnerFailureReason, ErrorCopy> = {
   },
 }
 
-const phoneToPhoneNote =
-  'Desde otro móvil Android con Chrome está sin probar y puede que no funcione; haría falta un cable USB-C a USB-C o un adaptador OTG.'
+const phoneToPhoneNote = 'Abre esta página en el ordenador al que vas a conectar el móvil.'
 
 const errors: Record<InstallerErrorCode, ErrorCopy> = {
   unsupported_browser: {
@@ -197,7 +170,7 @@ const errors: Record<InstallerErrorCode, ErrorCopy> = {
     tips: [
       'Desenchufa el cable y vuelve a enchufarlo. Así se quita la pregunta antigua del móvil: no la contestes, ya no vale.',
       'Desbloquea el móvil, pulsa aquí «Probar otra vez» y elige el móvil de nuevo.',
-      'Cuando el móvil vuelva a preguntar, marca «Permitir siempre desde este ordenador» y pulsa «Permitir». Tienes más o menos un minuto.',
+      'Cuando el móvil vuelva a preguntar, pulsa «Permitir» solo si reconoces este ordenador. Puedes dejar «Permitir siempre» sin marcar. Tienes más o menos un minuto.',
     ],
   },
   connection_lost: {
@@ -219,34 +192,36 @@ const errors: Record<InstallerErrorCode, ErrorCopy> = {
     tips: ['Comprueba que tienes conexión a internet.', 'Prueba otra vez.'],
   },
   apk_checksum_mismatch: {
-    title: 'La descarga de AbueloOS no coincide con la original',
-    body: 'El archivo descargado no es igual que el publicado, así que no se instala. En el móvil no se ha instalado nada.',
-    tips: ['Prueba otra vez: puede haberse descargado a medias.', 'Si vuelve a pasar, no sigas y cuéntalo en GitHub.'],
+    title: 'El archivo de instalación está dañado o ha cambiado',
+    body: 'La comprobación del archivo ha fallado antes de enviarlo al móvil.',
+    tips: [
+      'Recarga la página para descargar la versión actual del instalador.',
+      'Si el error se repite, detente y avísanos en GitHub.',
+    ],
   },
   apk_unofficial_build: {
-    title: 'Esta copia del instalador no está lista para usarse',
-    body: 'La página se ha publicado con una versión de prueba de AbueloOS, no con la oficial, así que no instala nada. En el móvil no ha cambiado nada.',
+    title: 'No se ha podido verificar esta edición',
+    body: 'La ficha no corresponde a la edición abierta de AbueloOS 3.4. No se ha enviado ninguna aplicación al móvil.',
     tips: [
-      'No es un fallo de tu móvil ni de tu cable: probar otra vez no sirve.',
-      'Avisa a quien te dio esta dirección, o cuéntalo en GitHub.',
+      'Vuelve a abrir la página oficial del instalador.',
+      'Si el problema continúa, avísanos en GitHub.',
     ],
   },
   apk_install_failed: {
     title: 'El móvil no ha aceptado AbueloOS',
     body: 'El móvil ha rechazado la instalación de la app, o no la ha terminado a tiempo.',
     tips: [
-      'Desbloquea el móvil y mira si hay alguna pregunta en la pantalla. Si la hay, acéptala.',
-      'En algunos Xiaomi hay que activar «Instalar vía USB» en las Opciones de desarrollador. Puede pedir una tarjeta SIM y una cuenta de Xiaomi: actívalo y luego cierra la sesión de esa cuenta en Ajustes, sin restablecer el móvil.',
+      'Desbloquea el móvil y mira si hay alguna pregunta en la pantalla. Acepta solo si corresponde a la instalación de AbueloOS.',
+      'En Xiaomi, busca «Instalar vía USB» y «Depuración USB (Ajustes de seguridad)» en Opciones de desarrollador. Puedes conservar tu cuenta en el modo sencillo.',
       'Comprueba que al móvil le queda espacio libre.',
     ],
   },
   apk_incompatible_existing: {
-    title: 'Este móvil ya tiene un AbueloOS que esta página no puede actualizar',
-    body: 'El AbueloOS que tiene el móvil se instaló de otra forma (desde un ordenador, con otra firma) o es más nuevo que el de esta página, y Android no deja sustituirlo. En el móvil no se ha cambiado nada: sigue funcionando como antes.',
+    title: 'Android ha conservado la versión instalada',
+    body: 'La firma es distinta o el móvil ya tiene una versión más reciente. Android ha detenido la actualización.',
     tips: [
-      'Sigue actualizándolo como se instaló: desde el ordenador con el que se preparó.',
-      'Repetir la instalación desde esta página no sirve: va a fallar igual.',
-      'Si ya no tienes ese ordenador, pide ayuda en GitHub antes de tocar nada.',
+      'Conserva la app y sus datos. No la desinstales.',
+      'Busca una actualización de la misma edición y firma, con una versión igual o superior a la instalada.',
     ],
   },
   // Shown only if a failure arrives without its reason; the screens pick from deviceOwnerReasons.
@@ -283,26 +258,26 @@ const preflight: Record<PreflightCode, PreflightCopy> = {
     },
     fix: (value) =>
       isCount(value)
-        ? `Quítalas en Ajustes: ${findAccountsHint}. O restablece el móvil y no añadas ninguna. Después pulsa «Volver a comprobar».`
+        ? 'Puedes instalar solo la aplicación y mantener las cuentas.'
         : unreadableFix,
   },
   other_device_owner: {
     title: () => 'Este móvil ya tiene otro dueño',
     fix: (value) =>
-      `Otra app (${value}) controla este móvil. Suele pasar con móviles de empresa. Hay que restablecerlo de fábrica y empezar de nuevo.`,
+      `Otra app (${value}) administra el móvil. Consulta a su administrador antes de continuar.`,
   },
   extra_users: {
     title: (value) =>
       isCount(value) ? `Este móvil tiene ${value} usuarios` : 'No se ha podido saber cuántos usuarios tiene este móvil',
     fix: (value) =>
       isCount(value)
-        ? 'Solo puede haber uno. Puedes quitar los demás desde aquí, con el botón de abajo, sin restablecer el móvil.'
+        ? 'Puedes instalar solo la aplicación y mantener los perfiles con sus datos.'
         : unreadableFix,
   },
   already_provisioned: {
     title: () => 'AbueloOS ya es el dueño de este móvil',
     fix: () =>
-      'Si lo instalaste desde esta página, puedes instalar otra vez para ponerlo al día: se repiten los mismos pasos. Si se instaló desde un ordenador, esta página no puede actualizarlo: sigue actualizándolo desde ese ordenador.',
+      'Se actualizará solo la aplicación. La protección seguirá activa. Android rechazará una firma incompatible sin desinstalar la versión actual.',
   },
   low_battery: {
     title: (value) => `Al móvil le queda poca batería (${value} %)`,
@@ -385,17 +360,48 @@ export const es = {
     current: 'paso actual',
     pending: 'pendiente',
   },
+  modes: {
+    protectionOnly: 'Impide activar la protección completa',
+    keepInstead: 'Volver a «Conservar mis datos»',
+    keepUpdate: 'Volver a «Actualizar y conservar mis datos»',
+    canKeep: 'Puedes continuar sin quitar cuentas ni perfiles. Volver a esta opción solo cambia la selección.',
+    updateConfirm: 'He comprobado el móvil y quiero actualizar la aplicación conservando los datos.',
+    managedConfirm: 'He comprobado el móvil y quiero actualizar la aplicación manteniendo los datos y la protección.',
+    updateBody: 'Se actualizará la app instalada. Tus datos, cuentas y perfiles se mantienen. Si la actualización es incompatible, se detendrá sin desinstalar la app.',
+    title: '¿Cómo quieres instalar AbueloOS?',
+    preserve: 'Conservar mis datos',
+    update: 'Actualizar y conservar mis datos',
+    simpleBody: 'Solo se instala la app. Tus cuentas y perfiles se mantienen. Puedes elegir AbueloOS como pantalla de inicio después, sin bloquear el móvil.',
+    provision: 'Activar protección completa',
+    protectedBody: 'AbueloOS administrará el móvil y cambiará el inicio, el teléfono, los permisos y los ajustes. Necesita un único usuario y ninguna cuenta. Para quitar la protección hay que liberarlo desde FAMILIA.',
+    confirm: 'He comprobado el móvil y quiero instalar solo la aplicación.',
+    installButton: 'Instalar sin borrar datos',
+    updateButton: 'Actualizar sin borrar datos',
+    installed: 'AbueloOS está instalado',
+    updated: 'AbueloOS se ha actualizado',
+    finished: 'Android ha confirmado la instalación. El instalador ha conservado las cuentas y los perfiles.',
+    stillManaged: 'La protección sigue activa',
+    managedNext: 'AbueloOS sigue siendo el administrador. Comprueba los botones y los próximos avisos en el móvil.',
+    standard: 'Modo sencillo, sin bloqueo',
+    standardNext: 'El móvil conserva sus ajustes. Se puede salir de AbueloOS y usar otras aplicaciones. Algunas funciones requieren permisos adicionales.',
+    next: 'Para empezar a usarlo',
+    instructions: [
+      'Abre AbueloOS desde la lista de aplicaciones.',
+      'Para ver sus botones al pulsar Inicio, entra en Ajustes › Aplicaciones › Aplicaciones predeterminadas › Aplicación de inicio y elige AbueloOS.',
+      'Revisa los permisos de teléfono, cámara, micrófono, notificaciones y alarmas antes de confiar en las llamadas y los avisos.',
+    ],
+    disconnect: 'Ya puedes desconectar el cable y desactivar la depuración por USB.',
+  },
   start: {
-    tag: 'Versión de prueba',
+    tag: 'Edición abierta · 3.4',
     title: 'Instala AbueloOS en el móvil de tus abuelos',
-    lead: 'AbueloOS convierte un móvil Android en un teléfono sencillo, con botones grandes, pensado para personas mayores. Esta página lo instala con un cable y te guía paso a paso.',
-    trialNote:
-      'Es una versión de prueba. Hasta ahora solo se ha probado en un emulador de Android (un móvil simulado en el ordenador), no en móviles de verdad, así que en el tuyo puede fallar. Si algo falla, la página te dice qué probar.',
-    warningTitle: 'Se borra todo lo del móvil',
+    lead: 'Instala o actualiza AbueloOS desde tu ordenador. Necesitas un móvil Android y un cable USB de datos.',
+    trialNote: 'Versión probada en emuladores Android. El instalador no hace una copia de seguridad. Guarda antes una copia de lo importante.',
+    warningTitle: 'Conserva tus datos',
     warningItems: [
-      'El móvil tiene que estar restablecido de fábrica y sin cuenta de Google. Antes, guarda las fotos, los contactos y lo que quieras conservar.',
-      'AbueloOS pasa a ser el dueño del móvil: decide qué se puede tocar para que nada se desconfigure. No se desinstala como una app normal.',
-      'Para deshacerlo, se libera el móvil desde su pantalla FAMILIA. Si eso no funciona, hay que restablecerlo de fábrica desde el modo de recuperación, y se vuelve a borrar todo.',
+      'Puedes mantener tus fotos, contactos, cuentas y aplicaciones. No hace falta formatear el móvil.',
+      'Para actualizar hace falta la misma firma y una versión igual o posterior a la instalada.',
+      'Deja seleccionada «Conservar mis datos». La protección completa es opcional.',
     ],
     needTitle: 'Qué necesitas',
     needItems: [
@@ -416,7 +422,7 @@ export const es = {
   },
   prepare: {
     title: 'Prepara el móvil',
-    lead: 'Son cinco pasos que haces tú en el móvil. Marca cada uno cuando lo termines.',
+    lead: 'Deja tus cuentas y perfiles como están. Marca cada paso cuando lo hayas hecho.',
     brandLabel: '¿De qué marca es el móvil?',
     brands,
     hintLabel: 'En tu móvil:',
@@ -424,7 +430,7 @@ export const es = {
     steps: prepareSteps,
     progress: (done: number, total: number) => `${done} de ${total} pasos marcados`,
     continue: 'Continuar',
-    continueHint: 'Marca los cinco pasos para continuar.',
+    continueHint: 'Marca los tres pasos para continuar.',
     back: 'Volver al principio',
   },
   connect: {
@@ -435,7 +441,7 @@ export const es = {
     choosingBody: 'Después mira el móvil. Si pregunta «¿Permitir depuración por USB?», pulsa «Permitir».',
     waitingTitle: 'Mira el móvil: pulsa Permitir',
     waitingBody:
-      'Marca antes «Permitir siempre desde este ordenador» para que el móvil no vuelva a hacer esta pregunta. Tienes más o menos un minuto; si se pasa, la página te deja probar otra vez.',
+      'Comprueba que es tu ordenador y pulsa «Permitir». Puedes dejar sin marcar «Permitir siempre». Si pasa un minuto, vuelve a conectar el cable.',
     phoneDialogTitle: '¿Permitir depuración por USB?',
     phoneDialogAlways: 'Permitir siempre desde este ordenador',
     phoneDialogDeny: 'Cancelar',
@@ -461,24 +467,24 @@ export const es = {
   },
   check: {
     title: '¿Es este el móvil?',
-    lead: 'Esto es lo que dice el móvil que has conectado. Comprueba que es el que quieres convertir.',
+    lead: 'Comprueba la marca y el modelo antes de instalar la edición abierta de AbueloOS 3.4.',
     compareHint:
       'El móvil puede dar la marca y el modelo como un código (por ejemplo SM-A125F) en vez del nombre de la caja. Si dudas, compara el modelo con el que sale en los Ajustes del móvil: suele estar en «Acerca del teléfono» o «Sobre el teléfono».',
     fields: {
       manufacturer: 'Marca',
       model: 'Modelo',
       android: 'Versión de Android',
-      serial: 'Número de serie',
+      serial: 'Serie (últimos caracteres)',
       battery: 'Batería',
     },
     issuesTitle: 'Lo que hemos visto en el móvil',
     noIssues: 'No hemos visto nada que impida la instalación.',
     severity,
     preflight,
-    confirm: 'Sí, es el móvil que quiero convertir. Sé que AbueloOS pasará a ser su dueño.',
+    confirm: 'He comprobado el móvil y quiero que AbueloOS lo administre con protección completa.',
     install: 'Instalar AbueloOS',
     confirmHint: 'Marca la casilla para poder instalar.',
-    blockedHint: 'No se puede instalar hasta arreglar lo que está en rojo.',
+    blockedHint: 'Resuelve los problemas indicados antes de continuar.',
     recheck: 'Volver a comprobar',
     rechecking: 'Comprobando el móvil',
     otherPhone: 'Conectar otro móvil',
@@ -506,20 +512,20 @@ export const es = {
   errors,
   deviceOwnerReasons,
   extraUsers: {
-    title: 'Quitar los usuarios que sobran',
+    title: 'Borrar perfiles y sus datos',
     listedLead: 'Además del usuario principal, el móvil tiene:',
     hiddenLead:
       'El móvil no dice cuál es. En Realme, Oppo, OnePlus y Xiaomi suele ser «Clonar apps» o «Segundo espacio», que crean un usuario escondido. Podemos buscarlo y quitarlo.',
-    warning: 'Se borra todo lo que haya dentro de ellos, por ejemplo un WhatsApp clonado. Lo del usuario principal no se toca.',
+    warning: 'Borrar un perfil elimina de forma permanente sus archivos, aplicaciones y datos. El instalador no hace una copia de seguridad.',
+    confirmRemoval: 'Entiendo que perderé esos datos y quiero borrar los perfiles adicionales.',
     remove: 'Borrar estos usuarios',
-    removeHidden: 'Buscar y quitar el usuario escondido',
+    removeHidden: 'Buscar y borrar el perfil oculto y sus datos',
     named: (label: string, name: string) => `${label} («${name}»)`,
     removing: 'Quitando usuarios del móvil',
     removed: (count: number) => (count === 1 ? 'Se ha quitado 1 usuario.' : `Se han quitado ${count.toString()} usuarios.`),
     hiddenNotFound:
       'No hemos encontrado ningún usuario escondido. Prueba lo que pone en «Qué puedes probar» y cuéntanoslo en GitHub con los detalles técnicos.',
-    remaining: (names: string) =>
-      `El móvil no ha dejado quitar: ${names}. Quítalos en Ajustes o restablece el móvil de fábrica.`,
+    remaining: (names: string) => `Se conservan estos usuarios: ${names}. Puedes elegir el modo sencillo.`,
     types: {
       CLONE: 'Apps clonadas',
       MANAGED: 'Perfil de trabajo',
@@ -537,7 +543,7 @@ export const es = {
     ownerNotConfirmed:
       'La instalación ha terminado, pero no se ha podido confirmar que AbueloOS sea el dueño del móvil. Repite la instalación antes de dárselo.',
     homeNotConfirmed:
-      'Android todavía no tiene a AbueloOS como pantalla de inicio. AbueloOS se pone solo al arrancar. Si no aparece, pulsa el botón de inicio del móvil.',
+      'No hemos confirmado la pantalla de inicio. Pulsa Inicio y, si Android pregunta, elige AbueloOS y pulsa «Siempre» si quieres dejarlo como pantalla principal.',
     warnStepsIntro: 'Estos pasos han terminado con aviso. No impiden usar el móvil:',
     repeat: 'Repetir la instalación',
     beforeTitle: 'Antes de dárselo',
@@ -551,7 +557,7 @@ export const es = {
     undoTitle: 'Cómo deshacerlo',
     undoItems: [
       'Sin borrar el móvil: abre la pantalla FAMILIA, toca «Quitar la protección (liberar Device Owner)», escribe LIBERAR y toca «Quitar la protección». Después puedes desinstalar AbueloOS como cualquier app.',
-      'Si eso no funciona: restablece el móvil de fábrica desde el modo de recuperación, porque AbueloOS no deja hacerlo desde Ajustes. Se vuelve a borrar todo. Para saber cómo se entra, busca «modo recovery» y el nombre de tu modelo.',
+      'Si no consigues liberarlo, conserva tus datos y pide ayuda antes de cambiar nada más.',
     ],
     familyTitle: 'La app de la familia',
     familyBody:
@@ -577,6 +583,7 @@ export const es = {
     model: 'Modelo',
     android: 'Android',
     apiLevel: 'API',
+    afterRestart: 'Tras reiniciar, ¿abre AbueloOS? (sí, no o sin probar)',
     ownerConfirmed: 'Dueño del móvil confirmado',
     homeConfirmed: 'Pantalla de inicio confirmada',
     yes: 'sí',

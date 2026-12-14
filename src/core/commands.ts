@@ -45,13 +45,16 @@ export const READ_COMMANDS = {
   /** Lists users some makers leave out of `pm list users`, and gives each one's type (clone, work…). */
   userDetails: 'dumpsys user',
   battery: 'dumpsys battery',
+  currentUser: 'am get-current-user',
+  resolveHome: 'cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME',
   homeRoleHolders: `cmd role get-role-holders --user 0 ${HOME_ROLE}`,
 } as const
 
-export function packagePathCommand(packageName: string): string {
+export function packagePathCommand(packageName: string, user: number | 'current' = 'current'): string {
   // Same validation as the manifest: the name goes into a shell string.
   assertSafeIdentity(packageName, `${packageName}/.X`)
-  return `pm path ${packageName}`
+  if (user !== 'current' && (!Number.isSafeInteger(user) || user < 0)) throw new Error('Invalid Android user')
+  return `pm path --user ${user} ${packageName}`
 }
 
 /** The main user. Never removed: it is the phone itself. */

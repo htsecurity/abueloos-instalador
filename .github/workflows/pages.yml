@@ -30,7 +30,7 @@ jobs:
       - name: El APK publicado es el oficial
         run: |
           test -f dist/apk/abueloos.apk
-          echo "70c3fe2f870d4514063e798f4661f4a85502fe316682fe09e2ca7856a4f6c283  dist/apk/abueloos.apk" | sha256sum -c -
+          echo "bc81e36d33586d54320d4e8a591bfbfaab4dd75225ffb98912253689fdb96bfc  dist/apk/abueloos.apk" | sha256sum -c -
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

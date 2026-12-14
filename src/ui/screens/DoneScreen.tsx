@@ -52,6 +52,26 @@ export function DoneScreen({ state, report, isDemo, simulated, onRepeat, onAnoth
   const copy = t.done
   const warnSteps = STEP_ORDER.filter((stepId) => state.steps[stepId] === 'warn')
 
+  if (report.mode === 'preserve') {
+    const updated = state.device?.abueloosInstalled === true
+    const owner = report.deviceOwnerConfirmed
+    const modes = t.modes
+    return (
+      <div className="space-y-8">
+        <ScreenHeading title={simulated ? copy.demoTitle : updated ? modes.updated : modes.installed}
+          lead={simulated ? copy.demoLead : modes.finished} />
+        <Callout tone={owner ? 'ok' : 'info'} title={owner ? modes.stillManaged : modes.standard}>
+          <p>{owner ? modes.managedNext : modes.standardNext}</p>
+        </Callout>
+        {owner && !report.homeRoleConfirmed && <Callout tone="warn">{copy.homeNotConfirmed}</Callout>}
+        {!owner && <ListSection id="next-title" title={modes.next} items={modes.instructions} ordered />}
+        <p>{modes.disconnect}</p>
+        <CompatReportBlock state={state} report={report} isDemo={isDemo} />
+        <Button variant="secondary" onClick={onAnother}>{copy.another}</Button>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-10">
       {simulated ? (

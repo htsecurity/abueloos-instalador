@@ -2,8 +2,8 @@ import { verifyApk } from './apk'
 import type { InstallCommands } from './commands'
 import { READ_COMMANDS } from './commands'
 import { classifyDeviceOwnerFailure, describeDeviceOwnerFailure } from './dpm-errors'
-import { isRoleHolder, parseAccountCount, parseDeviceOwner } from './parsers'
-import { listUsers } from './inspect'
+import { parseAccountCount, parseDeviceOwner } from './parsers'
+import { confirmsHome, listUsers } from './inspect'
 import { formatLogLine } from './step-tracker'
 import type { StepTracker } from './step-tracker'
 import { InstallerError } from './types'
@@ -73,7 +73,7 @@ const installApk: StepRunner = async (context) => {
     const detail = error instanceof InstallerError ? error.detail : error instanceof Error ? error.message : String(error)
     throw new InstallerError(INCOMPATIBLE_EXISTING_APP.test(detail) ? 'apk_incompatible_existing' : 'apk_install_failed', detail)
   }
-  tracker.log('install_apk', `$ pm install -r (${apk.byteLength.toString()} bytes) -> Success`)
+  tracker.log('install_apk', `$ pm install -r --user current (${apk.byteLength.toString()} bytes) -> Success`)
   return 'ok'
 }
 
@@ -167,7 +167,7 @@ const threeButtonNav: StepRunner = async (context) =>
 
 async function isHomeHolder(context: StepContext): Promise<boolean> {
   const result = await run(context, 'roles', context.commands.homeRoleHolders)
-  return isRoleHolder(result.stdout, context.manifest.package)
+  return confirmsHome(context.session, result, context.manifest.package)
 }
 
 /** Script step 5: HOME, DIALER and CALL_SCREENING, then check HOME and retry it once after 3 s. */

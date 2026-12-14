@@ -58,6 +58,7 @@ function renderScreen({ wizard, browserSupported, isDemo, simulated }: ScreenCon
           state={state}
           device={state.device}
           onConfirmChange={actions.setOwnershipConfirmed}
+          onModeChange={actions.selectMode}
           onInstall={actions.install}
           onRecheck={actions.connect}
           onOtherPhone={actions.releaseDevice}
@@ -93,21 +94,29 @@ export default function App() {
   const { client, isDemo, isEmulator } = useMemo(() => selectClient(window.location.search), [])
   const browserSupported = useMemo(() => client.isSupported(), [client])
   const wizard = useWizard(client)
-  const { screen, installPhase } = wizard.state
+  const { screen, installPhase, connectPhase } = wizard.state
 
   useLeaveWarning(installPhase === 'running')
 
-  // When the wizard moves to another screen, bring the top of it into view and move focus to its heading.
-  const previousScreen = useRef(screen)
+  // A retry can replace all controls without changing the route. Keep focus on the new content.
+  const previous = useRef({ screen, installPhase, connectPhase })
   useEffect(() => {
-    if (previousScreen.current === screen) return
-    previousScreen.current = screen
+    const last = previous.current
+    previous.current = { screen, installPhase, connectPhase }
+    const connectError = screen === 'connect' && connectPhase === 'error' && last.connectPhase !== connectPhase
+    const rechecked = screen === 'check' && connectPhase === 'idle' && last.connectPhase !== 'idle'
+    const installChanged = screen === 'install' && installPhase !== last.installPhase
+    if (last.screen === screen && !connectError && !rechecked && !installChanged) return
+    const heading = document.getElementById(SCREEN_HEADING_ID)
     window.scrollTo({ top: 0 })
-    document.getElementById(SCREEN_HEADING_ID)?.focus({ preventScroll: true })
-  }, [screen])
+    heading?.focus({ preventScroll: true })
+    if (heading && heading.getBoundingClientRect().bottom > window.innerHeight) {
+      heading.scrollIntoView({ block: 'center' })
+    }
+  }, [screen, connectPhase, installPhase])
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[21rem_minmax(0,1fr)]">
+    <div className="min-h-dvh wide:grid wide:grid-cols-[21rem_minmax(0,1fr)]">
       <a
         href={`#${MAIN_ID}`}
         className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-3 focus-visible:left-3 focus-visible:z-10 focus-visible:rounded-lg focus-visible:bg-white focus-visible:px-4 focus-visible:py-2 focus-visible:font-bold"
@@ -117,10 +126,10 @@ export default function App() {
 
       <SidePanel screen={screen} />
 
-      <div className="flex min-w-0 flex-col lg:min-h-dvh">
+      <div className="flex min-w-0 flex-col wide:min-h-dvh">
         {isDemo && <DemoBanner />}
         {isEmulator && <DemoBanner kind="emulator" />}
-        <main id={MAIN_ID} className="flex-1 px-5 py-9 sm:px-10 sm:py-12 lg:px-16 lg:py-16">
+        <main id={MAIN_ID} className="flex-1 px-5 py-9 compact:px-2 sm:px-10 sm:py-12 wide:px-16 wide:py-16">
           <div className="max-w-[46rem]">{renderScreen({ wizard, browserSupported, isDemo: isDemo || isEmulator, simulated: isDemo })}</div>
         </main>
         <Footer />

@@ -6,12 +6,15 @@ import type {
   ApkManifest,
   DeviceInfo,
   DeviceSession,
+  InstallMode,
   InstallReport,
   PreflightIssue,
   StepEvent,
   UserCleanupResult,
 } from '../core/types'
 import { assertPublishableApk, inspectDevice, loadApk, preflight, removeExtraUsers, runInstall } from '../core'
+import { InstallerError } from '../core/types'
+import { OFFICIAL_APK } from '../core/official-build'
 import { connectWebUsb, isWebUsbSupported } from '../transports/webusb'
 import { createDemoClient, parseDemoScenario } from './demo-client'
 
@@ -43,6 +46,7 @@ export interface InstallerClient {
     apk: Uint8Array,
     manifest: ApkManifest,
     onEvent: (event: StepEvent) => void,
+    options: { readonly mode: InstallMode },
   ): Promise<InstallReport>
   /**
    * Removes every user but the main one (deletes what is inside them). Only after the person pressed the button
@@ -70,7 +74,12 @@ function siteBaseUrl(): string {
  */
 function loadPublishableApk(onProgress?: ApkProgressHandler): Promise<LoadedApk> {
   return loadApk(siteBaseUrl(), onProgress, {
-    checkManifest: (manifest) => assertPublishableApk(manifest, { isDevBuild: import.meta.env.DEV }),
+    checkManifest: (manifest) => {
+      assertPublishableApk(manifest, { isDevBuild: false })
+      if (manifest.sha256.toLowerCase() !== OFFICIAL_APK.sha256 || manifest.size !== OFFICIAL_APK.size) {
+        throw new InstallerError('apk_checksum_mismatch', 'Unexpected APK for this release')
+      }
+    },
   })
 }
 

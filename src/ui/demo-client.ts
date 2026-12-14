@@ -2,13 +2,14 @@
  * Simulated phone for demos, screenshots and UI tests. It never touches USB or the network.
  * Every log line is prefixed with "[demo]" so nobody mistakes it for a real install log.
  */
-import { InstallerError, STEP_ORDER } from '../core/types'
+import { InstallerError, STEP_ORDER, stepsForMode } from '../core/types'
 import type {
   AndroidUser,
   ApkManifest,
   DeviceInfo,
   DeviceSession,
   InstallReport,
+  InstallMode,
   PreflightIssue,
   StepEvent,
   StepId,
@@ -25,6 +26,7 @@ export const DEMO_SCENARIOS = [
   'owner-fail',
   'unsupported',
   'already',
+  'update',
   // A work profile and cloned apps the check finds; removing them from the page fixes it.
   'extra-users',
   // Issue #10 (Realme): no list shows the extra user, dpm refuses; the hidden clone-apps user is found and removed.
@@ -40,7 +42,7 @@ export interface DemoOptions {
 const DEMO_PACKAGE = 'org.abueloos.os'
 const MIN_SDK = 28
 const LOW_BATTERY_PERCENT = 20
-const DEMO_APK_BYTES = 1_321_361
+const DEMO_APK_BYTES = 6_864_028
 const PROGRESS_TICKS = 5
 const FAST_FACTOR = 0.12
 
@@ -56,7 +58,7 @@ const DEMO_MANIFEST: ApkManifest = {
 
 const STEP_LOG: Readonly<Record<StepId, string>> = {
   download_apk: 'apk ready, sha256 verified',
-  install_apk: '$ pm install -r abueloos.apk -> Success',
+  install_apk: '$ pm install -r --user current abueloos.apk -> Success',
   device_owner: `$ dpm set-device-owner ${DEMO_MANIFEST.adminReceiver} -> Success`,
   three_button_nav: '$ cmd overlay enable com.android.internal.systemui.navbar.threebutton -> ok',
   roles: '$ cmd role add-role-holder android.app.role.HOME / DIALER / CALL_SCREENING -> ok',
@@ -97,7 +99,7 @@ function demoDevice(scenario: DemoScenario, usersRemoved = false): DeviceInfo {
     userCount: 1 + extraUsers.length,
     extraUsers,
     batteryPercent: 78,
-    abueloosInstalled: provisioned,
+    abueloosInstalled: provisioned || scenario === 'update',
   }
 }
 
@@ -185,6 +187,7 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
     _apk: Uint8Array,
     _manifest: ApkManifest,
     onEvent: (event: StepEvent) => void,
+    { mode }: { readonly mode: InstallMode },
   ): Promise<InstallReport> {
     installAttempts += 1
     const ownerFails = scenario === 'owner-fail' && installAttempts === 1
@@ -192,7 +195,7 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
     const steps = pendingSteps()
     const device = demoDevice(scenario, usersRemoved)
 
-    for (const stepId of STEP_ORDER) {
+    for (const stepId of stepsForMode(mode)) {
       assertOpen()
       onEvent({ stepId, status: 'running' })
       if (stepId === 'install_apk') {
@@ -222,9 +225,15 @@ export function createDemoClient(scenario: DemoScenario = 'ok', options: DemoOpt
       // The 'already' scenario shows what a best-effort step that did not apply looks like.
       const status: StepStatus = scenario === 'already' && stepId === 'three_button_nav' ? 'warn' : 'ok'
       steps[stepId] = status
-      onEvent({ stepId, status, logLine: `[demo] ${STEP_LOG[stepId]}` })
+      const log = mode === 'preserve' && stepId === 'verify' ? 'package installed, owner unchanged' : STEP_LOG[stepId]
+      onEvent({ stepId, status, logLine: `[demo] ${log}` })
     }
 
+    if (mode === 'preserve') {
+      const managed = device.deviceOwnerPackage === DEMO_PACKAGE
+      return { ok: true, steps, mode, deviceOwnerConfirmed: managed, homeRoleConfirmed: managed,
+        device: { ...device, abueloosInstalled: true } }
+    }
     const provisioned: DeviceInfo = { ...device, deviceOwnerPackage: DEMO_PACKAGE, abueloosInstalled: true }
     // 'already' also ends with the home role not confirmed, the other best-effort outcome the script allows.
     const homeRoleConfirmed = scenario !== 'already'

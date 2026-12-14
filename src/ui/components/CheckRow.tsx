@@ -15,11 +15,12 @@ interface CheckRowProps {
 export function CheckRow({ id, checked, onChange, title, children, emphasis = 'normal' }: CheckRowProps) {
   const border = checked || emphasis === 'strong' ? 'border-ink' : 'border-line'
   return (
-    <div className={`rounded-2xl border-2 bg-white p-5 sm:p-6 ${border}`}>
-      <div className="flex gap-4 sm:gap-5">
+    <div className={`rounded-2xl border-2 bg-white p-4 sm:p-6 ${border}`}>
+      <label className="flex cursor-pointer gap-3 compact:flex-col sm:gap-5">
         <span className="relative size-11 shrink-0">
           <input
             id={id}
+            name={id}
             type="checkbox"
             checked={checked}
             onChange={(event) => onChange(event.target.checked)}
@@ -30,10 +31,10 @@ export function CheckRow({ id, checked, onChange, title, children, emphasis = 'n
             <Icon name="check" className="size-8" />
           </span>
         </span>
-        <label htmlFor={id} className="min-w-0 flex-1 self-center text-xl leading-snug font-bold">
+        <span className="min-w-0 flex-1 self-center compact:self-stretch text-xl leading-snug font-bold">
           {title}
-        </label>
-      </div>
+        </span>
+      </label>
       {children !== undefined && (
         <div id={`${id}-more`} className="mt-3 space-y-2 sm:pl-16">
           {children}

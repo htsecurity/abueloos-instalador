@@ -8,6 +8,7 @@ import { I18nContext } from '../i18n/context'
 import { es } from '../i18n/es'
 import { CompatReportBlock } from './components/CompatReportBlock'
 import { ErrorPanel } from './components/ErrorPanel'
+import { CheckScreen } from './screens/CheckScreen'
 import { DoneScreen } from './screens/DoneScreen'
 import { InstallScreen } from './screens/InstallScreen'
 import { createInitialState } from './state'
@@ -38,7 +39,89 @@ function html(element: ReactElement): string {
   return renderToStaticMarkup(createElement(I18nContext.Provider, { value: i18n }, element))
 }
 
+describe('the installation choice', () => {
+  function check(options: Partial<WizardState> = {}, device: DeviceInfo = { ...DEVICE, deviceOwnerPackage: null, abueloosInstalled: false }) {
+    const state: WizardState = { ...createInitialState(), screen: 'check', device, ...options }
+    return html(createElement(CheckScreen, {
+      state, device, onConfirmChange: noop, onModeChange: noop, onInstall: noop, onRecheck: noop,
+      onOtherPhone: noop, onRemoveExtraUsers: noop,
+    }))
+  }
+  const profiles = { code: 'extra_users', severity: 'block', value: '2' } as const
+  const accounts = { code: 'has_accounts', severity: 'block', value: '1' } as const
+
+  test('labels the default radio separately from its explanation, with no removal prompt', () => {
+    const screen = check({ issues: [accounts, profiles] })
+    expect(screen).toContain('aria-labelledby="mode-preserve-title"')
+    expect(screen).toContain('aria-describedby="mode-preserve-detail"')
+    expect(screen).toMatch(/<input[^>]*type="radio"[^>]*checked=""[^>]*value="preserve"/)
+    expect(screen).toContain(es.modes.confirm)
+    expect(screen).not.toContain(es.extraUsers.confirmRemoval)
+    expect(screen).not.toContain(es.modes.keepInstead)
+  })
+
+  test('offers the way back before a separate, unconfirmed deletion on protected setup', () => {
+    const screen = check({ issues: [profiles], mode: 'provision' }, {
+      ...DEVICE, deviceOwnerPackage: null, abueloosInstalled: false, extraUsers: [{ id: 10, name: null, type: 'profile.MANAGED' }],
+    })
+    expect(screen).toContain(es.modes.protectionOnly)
+    expect(screen).toContain(es.modes.keepInstead)
+    expect(screen.indexOf(es.modes.keepInstead)).toBeLessThan(screen.indexOf(es.extraUsers.warning))
+    expect(screen).toContain('aria-describedby="extra-users-warning"')
+    expect(screen).toMatch(/<button[^>]*disabled=""[^>]*>Borrar estos usuarios/)
+    expect(screen).not.toContain(es.check.severity.block)
+    expect(screen).not.toContain(es.modes.installButton)
+  })
+
+  test('an accounts warning links to preservation without offering to remove accounts', () => {
+    const screen = check({ issues: [accounts], mode: 'provision' })
+    expect(screen).toContain(es.modes.canKeep)
+    expect(screen).toContain(es.modes.keepInstead)
+    expect(screen).not.toContain(es.extraUsers.confirmRemoval)
+    expect(screen).toContain('role="status" aria-atomic="true"')
+  })
+
+  test('cannot use the shortcut for an incompatible Android version', () => {
+    const screen = check({ issues: [accounts, { code: 'android_too_old', severity: 'block', value: '26' }], mode: 'provision' })
+    expect(screen).not.toContain(es.modes.keepInstead)
+    expect(screen).toContain(es.check.blockedHint)
+    expect(screen).not.toContain(es.extraUsers.confirmRemoval)
+    expect(screen).not.toContain(es.modes.installButton)
+  })
+
+  test('an update describes the installed version and a managed phone keeps its protection', () => {
+    const update = check({}, { ...DEVICE, deviceOwnerPackage: null })
+    expect(update).toContain(es.modes.updateBody)
+    expect(update).toContain(es.modes.updateConfirm)
+    expect(update).toContain(es.modes.updateButton)
+    const managed = check({ issues: [{ code: 'already_provisioned', severity: 'info', value: 'org.abueloos.os' }] }, DEVICE)
+    expect(managed).not.toContain('type="radio"')
+    expect(managed).toContain(es.modes.managedConfirm)
+    expect(managed).not.toContain(es.modes.confirm)
+    expect(managed).toContain(es.modes.updateButton)
+  })
+
+  test('another administrator blocks both paths', () => {
+    const screen = check({ issues: [{ code: 'other_device_owner', severity: 'block', value: 'demo.owner' }] },
+      { ...DEVICE, deviceOwnerPackage: 'demo.owner' })
+    expect(screen).not.toContain('type="radio"')
+    expect(screen).not.toContain(es.modes.keepInstead)
+    expect(screen).not.toContain(es.modes.updateButton)
+    expect(screen).toContain(es.check.blockedHint)
+  })
+})
+
 describe('the done screen', () => {
+  test('simple mode explains the absence of lockdown without a false failure or destructive advice', () => {
+    const report: InstallReport = { ...REPORT, mode: 'preserve', deviceOwnerConfirmed: false, homeRoleConfirmed: false }
+    const markup = html(createElement(DoneScreen, {
+      state: DONE_STATE, report, isDemo: false, simulated: false, onRepeat: noop, onAnother: noop,
+    }))
+    expect(markup).toContain(es.modes.standard)
+    expect(markup).not.toContain(es.done.ownerNotConfirmed)
+    expect(markup).not.toContain(es.done.lead)
+    expect(markup).not.toMatch(/restablece el móvil|liberar Device Owner/i)
+  })
   const done = (simulated: boolean): string =>
     html(createElement(DoneScreen, { state: DONE_STATE, report: REPORT, isDemo: simulated, simulated, onRepeat: noop, onAnother: noop }))
 
@@ -76,7 +159,7 @@ describe('a failed install', () => {
   const failed = (failure: WizardState['installFailure']): string =>
     html(
       createElement(InstallScreen, {
-        state: { ...DONE_STATE, screen: 'install', installPhase: 'failed', installFailure: failure, steps: { ...STEPS, device_owner: 'failed' } },
+        state: { ...DONE_STATE, mode: 'provision', screen: 'install', installPhase: 'failed', installFailure: failure, steps: { ...STEPS, device_owner: 'failed' } },
         onRetry: noop,
         onReconnect: noop,
         onRemoveExtraUsers: noop,
